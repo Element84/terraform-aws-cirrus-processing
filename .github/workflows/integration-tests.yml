@@ -1,0 +1,111 @@
+name: Integration Tests
+
+on:
+  push:
+    branches: ["main"]
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+# Prevent concurrent runs to avoid AWS resource conflicts
+concurrency:
+  group: ${{ github.workflow }}
+
+permissions: {}
+
+jobs:
+  pre-commit:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/reusable-precommit.yml
+
+  integration-tests:
+    needs: pre-commit
+    permissions:
+      id-token: write
+      contents: read
+    runs-on: ubuntu-latest
+    env:
+      CI: true
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+
+      - name: Get Terraform version
+        id: tf_version
+        run: |
+          echo "value=$(cat .terraform-version)" >> $GITHUB_OUTPUT
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: ${{ steps.tf_version.outputs.value }}
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5
+        with:
+          aws-region: ${{ secrets.FD_CICD_AWS_REGION }}
+          role-to-assume: ${{ secrets.FD_CICD_AWS_ROLE }}
+          role-duration-seconds: 7200
+
+      - name: Compute state key prefix
+        id: state_prefix
+        run: |
+          # Slugify branch/tag name: lowercase, replace non-alphanumeric with hyphens, trim
+          SLUG=$(echo "${{ github.ref_name }}" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/-/g' | sed 's/--*/-/g' | sed 's/^-//;s/-$//')
+          SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
+          echo "value=cirrus-processing/${SLUG}/${SHORT_SHA}" >> $GITHUB_OUTPUT
+
+      - name: Write base.tfvars
+        env:
+          TFVARS_CONTENT: ${{ secrets.INTEGRATION_TEST_TFVARS }}
+        run: |
+          echo "$TFVARS_CONTENT" > integration-testing/base.tfvars
+
+      - name: Deploy Dependencies
+        id: deploy_deps
+        working-directory: integration-testing
+        run: ./run-test.sh --ci --state-bucket "${{ secrets.FD_CICD_TF_STATE_BUCKET }}" --state-key-prefix "${{ steps.state_prefix.outputs.value }}" --deploy-deps
+
+      - name: Run 9999-full-integration
+        id: run_tests
+        working-directory: integration-testing
+        run: ./run-test.sh --ci --state-bucket "${{ secrets.FD_CICD_TF_STATE_BUCKET }}" --state-key-prefix "${{ steps.state_prefix.outputs.value }}" 9999-full-integration
+
+      - name: Refresh AWS Credentials for Cleanup
+        if: always()
+        uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708 # v5
+        with:
+          aws-region: ${{ secrets.FD_CICD_AWS_REGION }}
+          role-to-assume: ${{ secrets.FD_CICD_AWS_ROLE }}
+          role-duration-seconds: 3600
+
+      - name: Destroy Test Resources
+        if: always()
+        working-directory: integration-testing
+        continue-on-error: true
+        run: ./run-test.sh --ci --state-bucket "${{ secrets.FD_CICD_TF_STATE_BUCKET }}" --state-key-prefix "${{ steps.state_prefix.outputs.value }}" 9999-full-integration --destroy
+
+      - name: Destroy Dependencies
+        if: always()
+        working-directory: integration-testing
+        continue-on-error: true
+        run: ./run-test.sh --ci --state-bucket "${{ secrets.FD_CICD_TF_STATE_BUCKET }}" --state-key-prefix "${{ steps.state_prefix.outputs.value }}" --destroy-deps
+
+      - name: Post success status to Slack
+        if: false # TODO: enable when Slack is set up
+        continue-on-error: true
+        uses: slackapi/slack-github-action@91efab103c0de0a537f72a35f6b8cda0ee76bf0a # v2.1.1
+        with:
+          method: chat.postMessage
+          token: ${{ secrets.FD_CICD_SLACK_BOT_TOKEN }}
+          payload: |
+            channel: ${{ secrets.FD_CICD_SLACK_CHANNEL_ID }}
+            text: ":badger_dance: cirrus-processing - ${{ github.ref_name }} - integration tests passed!\n${{ github.event.pull_request.html_url || github.event.head_commit.url }}"
+
+      - name: Post failure status to Slack
+        if: false # TODO: enable when Slack is set up
+        continue-on-error: true
+        uses: slackapi/slack-github-action@91efab103c0de0a537f72a35f6b8cda0ee76bf0a # v2.1.1
+        with:
+          method: chat.postMessage
+          token: ${{ secrets.FD_CICD_SLACK_BOT_TOKEN }}
+          payload: |
+            channel: ${{ secrets.FD_CICD_SLACK_CHANNEL_ID }}
+            text: ":sadpanda: cirrus-processing - ${{ github.ref_name }} - integration tests failed!\n:alert: verify AWS resources were cleaned up!\n${{ github.event.pull_request.html_url || github.event.head_commit.url }}"

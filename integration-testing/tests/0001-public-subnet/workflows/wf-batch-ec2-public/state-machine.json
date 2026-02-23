@@ -1,0 +1,42 @@
+{
+  "Comment": "public-subnet: Batch EC2 Workflow",
+  "StartAt": "task-wait",
+  "States": {
+    "task-wait": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "task-wait-pre-batch",
+          "States": {
+            "task-wait-pre-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_PRE_BATCH_LAMBDA_ARN}",
+              "Next": "task-wait-batch"
+            },
+            "task-wait-batch": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::batch:submitJob.sync",
+              "Parameters": {
+                "JobName": "task-wait",
+                "JobQueue": "${tasks.task-wait.batch.job_queue_arn}",
+                "JobDefinition": "${tasks.task-wait.batch.job_definition_arn}",
+                "Parameters": {
+                  "url.$": "$.url",
+                  "url_out.$": "$.url_out"
+                }
+              },
+              "Next": "task-wait-post-batch"
+            },
+            "task-wait-post-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_POST_BATCH_LAMBDA_ARN}",
+              "End": true
+            }
+          }
+        }
+      ],
+      "OutputPath": "$[0]",
+      "End": true
+    }
+  }
+}

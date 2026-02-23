@@ -1,0 +1,43 @@
+# IMPORTANT -------------------------------------------------------------------
+# This is a minimal workflow example with a single Lambda task.
+# - Lambda tasks are invoked directly by Step Functions (no compute environment)
+# - Use type: batch instead for long-running or resource-intensive workloads
+# - The workflow `name` is also the namespace for your template variables
+#   (e.g. ${simple-lambda-example.my-task.timeout_seconds})
+# - In state-machine.json, reference the task ARN via:
+#   ${tasks.my-task.lambda.function_arn}
+# -----------------------------------------------------------------------------
+
+name: simple-lambda-example
+state_machine_filepath: examples/definitions/workflows/simple-lambda-example/state-machine.json
+
+tasks:
+  - name: my-task
+    type: lambda
+    lambda:
+      ecr_image_uri: ${shared.ecr_image_base}:${simple-lambda-example.image_tag}
+      timeout_seconds: ${simple-lambda-example.my-task.timeout_seconds}
+      memory_mb: ${simple-lambda-example.my-task.memory_mb}
+
+      # env_vars:
+      #   MY_CONFIG: ${simple-lambda-example.my-task.my_config}
+
+# =============================================================================
+# EXAMPLE: workflow_definitions_variables snippet (in your .tfvars)
+# =============================================================================
+#
+# workflow_definitions_variables = {
+#   shared = {
+#     # ECR registry base shared across all workflows
+#     ecr_image_base = "123456789012.dkr.ecr.us-west-2.amazonaws.com/my-image"
+#   }
+#   simple-lambda-example = {
+#     image_tag         = "v1.2.3"
+#     my-task = {
+#       timeout_seconds = 120
+#       memory_mb       = 512
+#     }
+#   }
+# }
+#
+# -----------------------------------------------------------------------------

@@ -1,0 +1,11 @@
+{
+  "description": "full-integration--sns--wf-batch-fair-share",
+  "feeder": "feeder-sns-zip",
+  "feeder-route": "sns",
+  "workflow": "wf-batch-fair-share",
+  "tasks": {
+    "high-priority-task": { "seconds": 3 },
+    "low-priority-task": { "seconds": 3 }
+  },
+  "upload_options": { "path_template": "/data/${collection}/${id}/" }
+}

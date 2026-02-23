@@ -1,0 +1,80 @@
+# IMPORTANT -------------------------------------------------------------------
+# This is a workflow example with a Batch task on Fargate, demonstrating
+# container property templating, role customization, and optional retry.
+# - `compute_name` must match the `name` of an entry in your compute definitions
+# - The Batch state machine wraps job submission in a Parallel state for Cirrus
+#   pre/post-batch hooks -- see state-machine.json for the required structure
+# - Remove role_statements entirely if your container needs no extra permissions
+# -----------------------------------------------------------------------------
+
+name: batch-workflow-example
+state_machine_filepath: examples/definitions/workflows/batch-workflow-example/state-machine.json
+
+tasks:
+  - name: process
+    type: batch
+    batch:
+      compute_name: fargate-basic
+
+      # Template variable namespaces available inside container_properties:
+      #   ${builtin.*}           Cirrus SSM parameters (bucket names, ARNs, etc.)
+      #   ${batch-workflow-example.*}  Your variables from workflow_definitions_variables
+      container_properties: |
+        {
+          "image": "${shared.ecr_image_base}:${batch-workflow-example.image_tag}",
+          "resourceRequirements": [
+            {"type": "VCPU",   "value": "${batch-workflow-example.process.vcpus}"},
+            {"type": "MEMORY", "value": "${batch-workflow-example.process.memory_mb}"}
+          ],
+          "environment": [
+            {"name": "CIRRUS_PAYLOAD_BUCKET", "value": "${builtin.CIRRUS_PAYLOAD_BUCKET}"},
+            {"name": "LOG_LEVEL",             "value": "${builtin.CIRRUS_LOG_LEVEL}"}
+          ],
+          "command": ["run", "Ref::payload_url", "--output", "Ref::output_url"]
+        }
+
+      # Defaults for Batch job parameters; Step Functions overrides these at
+      # runtime. Every "Ref::" reference in `command` needs an entry here.
+      # IMPORTANT: for normal cirrus batch jobs, `parameters` MUST be present
+      parameters:
+        payload_url: "replaced-at-job-submission"
+        output_url: "replaced-at-job-submission"
+
+      timeout_seconds: ${batch-workflow-example.process.timeout_seconds}
+
+    role_statements:
+      - sid: AllowReadInputBucket
+        effect: Allow
+        actions:
+          - s3:GetObject
+          - s3:ListBucket
+        resources:
+          - "arn:aws:s3:::${builtin.CIRRUS_DATA_BUCKET}"
+          - "arn:aws:s3:::${builtin.CIRRUS_DATA_BUCKET}/*"
+      - sid: AllowWritePayloadBucket
+        effect: Allow
+        actions:
+          - s3:PutObject
+        resources:
+          - "arn:aws:s3:::${builtin.CIRRUS_PAYLOAD_BUCKET}/*"
+
+# =============================================================================
+# EXAMPLE: workflow_definitions_variables snippet (in your .tfvars)
+# =============================================================================
+#
+# workflow_definitions_variables = {
+#   shared = {
+#     # ECR registry base shared across all workflows
+#     ecr_image_base = "123456789012.dkr.ecr.us-west-2.amazonaws.com/my-image"
+#   }
+#   batch-workflow-example = {
+#     image_tag = "v1.2.3"
+#     process = {
+#       vcpus           = "2"
+#       memory_mb       = "4096"
+#       timeout_seconds = 3600
+#     }
+#   }
+# }
+#
+# -----------------------------------------------------------------------------

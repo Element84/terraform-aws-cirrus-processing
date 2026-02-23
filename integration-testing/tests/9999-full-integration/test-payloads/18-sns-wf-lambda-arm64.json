@@ -1,0 +1,10 @@
+{
+  "description": "full-integration--sns--wf-lambda-arm64",
+  "feeder": "feeder-sns-zip",
+  "feeder-route": "sns",
+  "workflow": "wf-lambda-arm64",
+  "tasks": {
+    "wait": { "seconds": 3 }
+  },
+  "upload_options": { "path_template": "/data/${collection}/${id}/" }
+}

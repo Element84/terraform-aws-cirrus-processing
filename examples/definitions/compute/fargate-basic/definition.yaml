@@ -1,0 +1,30 @@
+# IMPORTANT -------------------------------------------------------------------
+# This is a minimal compute example using Fargate serverless compute.
+# - `name` is what workflow task definitions reference via `compute_name`
+# - Use FARGATE_SPOT instead to reduce cost, but only if your tasks can handle
+#   abrupt interruption (spot capacity can be reclaimed at any time)
+# - See ec2-spot-processing for EC2-based environments with more options
+# -----------------------------------------------------------------------------
+
+name: fargate-basic
+
+compute_environment:
+  compute_resources:
+    type: FARGATE
+    max_vcpus: ${fargate-basic.max_vcpus}
+
+# job_queue:
+#   Optional. When omitted, a queue with defaults is still created.
+#   Add only if you need fair-share scheduling (see ec2-spot-processing).
+
+# =============================================================================
+# EXAMPLE: compute_definitions_variables snippet (in your .tfvars)
+# =============================================================================
+#
+# compute_definitions_variables = {
+#   fargate-basic = {
+#     max_vcpus = 256
+#   }
+# }
+#
+# -----------------------------------------------------------------------------

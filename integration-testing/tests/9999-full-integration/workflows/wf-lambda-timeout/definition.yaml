@@ -1,0 +1,16 @@
+# Workflow: wf-lambda-timeout
+# Lambda task that times out (short timeout, long wait)
+
+name: wf-lambda-timeout
+state_machine_filepath: ../tests/9999-full-integration/workflows/wf-lambda-timeout/state-machine.json
+
+tasks:
+  - name: task-wait
+    type: lambda
+    lambda:
+      ecr_image_uri: "${shared.ecr_registry}/${shared.wait_stac_task_ecr_repo}:${shared.wait_stac_task_image_tag}"
+      timeout_seconds: 5
+      memory_mb: 512
+      vpc_enabled: false
+      env_vars:
+        CONFIG_VALUE: "${wf-lambda-timeout.task-wait.config_value}"

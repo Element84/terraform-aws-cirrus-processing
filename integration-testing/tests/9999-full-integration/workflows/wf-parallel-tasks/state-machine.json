@@ -1,0 +1,100 @@
+{
+  "Comment": "full-integration: Parallel Task Execution (EC2 + Fargate + Spot)",
+  "StartAt": "parallel-execution",
+  "States": {
+    "parallel-execution": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "task-ec2-pre-batch",
+          "States": {
+            "task-ec2-pre-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_PRE_BATCH_LAMBDA_ARN}",
+              "Next": "task-ec2-batch"
+            },
+            "task-ec2-batch": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::batch:submitJob.sync",
+              "Parameters": {
+                "JobName": "task-ec2",
+                "JobQueue": "${tasks.task-ec2.batch.job_queue_arn}",
+                "JobDefinition": "${tasks.task-ec2.batch.job_definition_arn}",
+                "Parameters": {
+                  "url.$": "$.url",
+                  "url_out.$": "$.url_out"
+                }
+              },
+              "Next": "task-ec2-post-batch"
+            },
+            "task-ec2-post-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_POST_BATCH_LAMBDA_ARN}",
+              "End": true
+            }
+          }
+        },
+        {
+          "StartAt": "task-fargate-pre-batch",
+          "States": {
+            "task-fargate-pre-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_PRE_BATCH_LAMBDA_ARN}",
+              "Next": "task-fargate-batch"
+            },
+            "task-fargate-batch": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::batch:submitJob.sync",
+              "Parameters": {
+                "JobName": "task-fargate",
+                "JobQueue": "${tasks.task-fargate.batch.job_queue_arn}",
+                "JobDefinition": "${tasks.task-fargate.batch.job_definition_arn}",
+                "Parameters": {
+                  "url.$": "$.url",
+                  "url_out.$": "$.url_out"
+                }
+              },
+              "Next": "task-fargate-post-batch"
+            },
+            "task-fargate-post-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_POST_BATCH_LAMBDA_ARN}",
+              "End": true
+            }
+          }
+        },
+        {
+          "StartAt": "task-spot-pre-batch",
+          "States": {
+            "task-spot-pre-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_PRE_BATCH_LAMBDA_ARN}",
+              "Next": "task-spot-batch"
+            },
+            "task-spot-batch": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::batch:submitJob.sync",
+              "Parameters": {
+                "JobName": "task-spot",
+                "JobQueue": "${tasks.task-spot.batch.job_queue_arn}",
+                "JobDefinition": "${tasks.task-spot.batch.job_definition_arn}",
+                "Parameters": {
+                  "url.$": "$.url",
+                  "url_out.$": "$.url_out"
+                }
+              },
+              "Next": "task-spot-post-batch"
+            },
+            "task-spot-post-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_POST_BATCH_LAMBDA_ARN}",
+              "End": true
+            }
+          }
+        }
+      ],
+      "OutputPath": "$[0]",
+      "End": true
+    }
+  }
+}

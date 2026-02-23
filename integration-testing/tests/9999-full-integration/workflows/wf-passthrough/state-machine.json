@@ -1,0 +1,10 @@
+{
+  "Comment": "full-integration: Passthrough Workflow (zero tasks)",
+  "StartAt": "PassThrough",
+  "States": {
+    "PassThrough": {
+      "Type": "Pass",
+      "End": true
+    }
+  }
+}

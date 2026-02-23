@@ -1,0 +1,10 @@
+{
+  "description": "full-integration--sns--wf-lambda-timeout",
+  "feeder": "feeder-sns-zip",
+  "feeder-route": "sns",
+  "workflow": "wf-lambda-timeout",
+  "tasks": {
+    "wait": { "seconds": 60 }
+  },
+  "upload_options": { "path_template": "/data/${collection}/${id}/" }
+}

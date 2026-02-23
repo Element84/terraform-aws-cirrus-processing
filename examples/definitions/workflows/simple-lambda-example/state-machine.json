@@ -1,0 +1,11 @@
+{
+  "Comment": "Minimal single-task Lambda workflow",
+  "StartAt": "my-task",
+  "States": {
+    "my-task": {
+      "Type": "Task",
+      "Resource": "${tasks.my-task.lambda.function_arn}",
+      "End": true
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "description": "full-integration--s3--wf-multi-task",
+  "feeder": "feeder-s3-zip",
+  "feeder-route": "s3",
+  "workflow": "wf-multi-task",
+  "tasks": {
+    "pre-process": { "seconds": 2 },
+    "compute": { "seconds": 3 },
+    "post-process": { "seconds": 2 }
+  },
+  "upload_options": { "path_template": "/data/${collection}/${id}/" }
+}

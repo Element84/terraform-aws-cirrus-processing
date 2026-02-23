@@ -1,0 +1,36 @@
+# Workflow: wf-batch-retry
+# Batch job with retry strategy configuration
+# Tests: retry_strategy with attempts and evaluate_on_exit conditions
+
+name: wf-batch-retry
+state_machine_filepath: ../tests/9999-full-integration/workflows/wf-batch-retry/state-machine.json
+
+tasks:
+  - name: task-retry
+    type: batch
+    batch:
+      compute_name: bc-ec2-optimal
+      container_properties: |
+        {
+          "image": "${shared.ecr_registry}/${shared.wait_stac_task_ecr_repo}:${shared.wait_stac_task_image_tag}",
+          "resourceRequirements": [
+            {"type": "VCPU", "value": "1"},
+            {"type": "MEMORY", "value": "${wf-batch-retry.task-retry.memory}"}
+          ],
+          "environment": [
+            {"name": "CONFIG_VALUE", "value": "${wf-batch-retry.task-retry.config_value}"}
+          ],
+          "command": ["run", "Ref::url", "--output", "Ref::url_out"]
+        }
+      parameters:
+        url: "replaced-at-job-submission"
+        url_out: "replaced-at-job-submission"
+      retry_strategy:
+        attempts: ${wf-batch-retry.task-retry.retry_attempts}
+        evaluate_on_exit:
+          - action: RETRY
+            on_exit_code: "1"
+          - action: RETRY
+            on_reason: "CannotPullContainerError*"
+          - action: EXIT
+            on_exit_code: "0"

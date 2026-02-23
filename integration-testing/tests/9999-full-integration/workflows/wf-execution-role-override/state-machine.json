@@ -1,0 +1,114 @@
+{
+  "Comment": "full-integration: Execution Role Override Test (EC2 with override -> Fargate auto-create -> Fargate with override)",
+  "StartAt": "task-ec2-with-override",
+  "States": {
+    "task-ec2-with-override": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "task-ec2-with-override-pre-batch",
+          "States": {
+            "task-ec2-with-override-pre-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_PRE_BATCH_LAMBDA_ARN}",
+              "Next": "task-ec2-with-override-batch"
+            },
+            "task-ec2-with-override-batch": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::batch:submitJob.sync",
+              "Parameters": {
+                "JobName": "task-ec2-with-override",
+                "JobQueue": "${tasks.task-ec2-with-override.batch.job_queue_arn}",
+                "JobDefinition": "${tasks.task-ec2-with-override.batch.job_definition_arn}",
+                "Parameters": {
+                  "url.$": "$.url",
+                  "url_out.$": "$.url_out"
+                }
+              },
+              "Next": "task-ec2-with-override-post-batch"
+            },
+            "task-ec2-with-override-post-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_POST_BATCH_LAMBDA_ARN}",
+              "End": true
+            }
+          }
+        }
+      ],
+      "OutputPath": "$[0]",
+      "Next": "task-fargate-auto-create"
+    },
+    "task-fargate-auto-create": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "task-fargate-auto-create-pre-batch",
+          "States": {
+            "task-fargate-auto-create-pre-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_PRE_BATCH_LAMBDA_ARN}",
+              "Next": "task-fargate-auto-create-batch"
+            },
+            "task-fargate-auto-create-batch": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::batch:submitJob.sync",
+              "Parameters": {
+                "JobName": "task-fargate-auto-create",
+                "JobQueue": "${tasks.task-fargate-auto-create.batch.job_queue_arn}",
+                "JobDefinition": "${tasks.task-fargate-auto-create.batch.job_definition_arn}",
+                "Parameters": {
+                  "url.$": "$.url",
+                  "url_out.$": "$.url_out"
+                }
+              },
+              "Next": "task-fargate-auto-create-post-batch"
+            },
+            "task-fargate-auto-create-post-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_POST_BATCH_LAMBDA_ARN}",
+              "End": true
+            }
+          }
+        }
+      ],
+      "OutputPath": "$[0]",
+      "Next": "task-fargate-with-override"
+    },
+    "task-fargate-with-override": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "task-fargate-with-override-pre-batch",
+          "States": {
+            "task-fargate-with-override-pre-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_PRE_BATCH_LAMBDA_ARN}",
+              "Next": "task-fargate-with-override-batch"
+            },
+            "task-fargate-with-override-batch": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::batch:submitJob.sync",
+              "Parameters": {
+                "JobName": "task-fargate-with-override",
+                "JobQueue": "${tasks.task-fargate-with-override.batch.job_queue_arn}",
+                "JobDefinition": "${tasks.task-fargate-with-override.batch.job_definition_arn}",
+                "Parameters": {
+                  "url.$": "$.url",
+                  "url_out.$": "$.url_out"
+                }
+              },
+              "Next": "task-fargate-with-override-post-batch"
+            },
+            "task-fargate-with-override-post-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_POST_BATCH_LAMBDA_ARN}",
+              "End": true
+            }
+          }
+        }
+      ],
+      "OutputPath": "$[0]",
+      "End": true
+    }
+  }
+}

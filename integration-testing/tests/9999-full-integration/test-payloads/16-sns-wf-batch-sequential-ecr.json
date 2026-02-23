@@ -1,0 +1,12 @@
+{
+  "description": "full-integration--sns--wf-batch-sequential-ecr",
+  "feeder": "feeder-sns-zip",
+  "feeder-route": "sns",
+  "workflow": "wf-batch-sequential-ecr",
+  "tasks": {
+    "task-1": { "seconds": 3 },
+    "task-2": { "seconds": 2 },
+    "task-3": { "seconds": 3 }
+  },
+  "upload_options": { "path_template": "/data/${collection}/${id}/" }
+}

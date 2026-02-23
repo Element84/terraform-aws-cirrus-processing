@@ -1,0 +1,47 @@
+# Workflow: wf-multi-task
+# Multi-task workflow demonstrating Lambda -> Batch -> Lambda chaining
+
+name: wf-multi-task
+state_machine_filepath: ../tests/9999-full-integration/workflows/wf-multi-task/state-machine.json
+publish: true
+
+tasks:
+  - name: pre-process
+    type: lambda
+    lambda:
+      ecr_image_uri: "${shared.ecr_registry}/${shared.wait_stac_task_ecr_repo}:${shared.wait_stac_task_image_tag}"
+      timeout_seconds: 60
+      memory_mb: 512
+      vpc_enabled: false
+      env_vars:
+        CONFIG_VALUE: "${wf-multi-task.pre-process.config_value}"
+
+  - name: compute
+    type: batch
+    batch:
+      compute_name: bc-ec2-optimal
+      container_properties: |
+        {
+          "image": "${shared.ecr_registry}/${shared.wait_stac_task_ecr_repo}:${shared.wait_stac_task_image_tag}",
+          "resourceRequirements": [
+            {"type": "VCPU", "value": "1"},
+            {"type": "MEMORY", "value": "${wf-multi-task.compute.memory}"}
+          ],
+          "environment": [
+            {"name": "CONFIG_VALUE", "value": "${wf-multi-task.compute.config_value}"}
+          ],
+          "command": ["run", "Ref::url", "--output", "Ref::url_out"]
+        }
+      parameters:
+        url: "replaced-at-job-submission"
+        url_out: "replaced-at-job-submission"
+
+  - name: post-process
+    type: lambda
+    lambda:
+      ecr_image_uri: "${shared.ecr_registry}/${shared.wait_stac_task_ecr_repo}:${shared.wait_stac_task_image_tag}"
+      timeout_seconds: 60
+      memory_mb: 512
+      vpc_enabled: false
+      env_vars:
+        CONFIG_VALUE: "${wf-multi-task.post-process.config_value}"

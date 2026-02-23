@@ -1,0 +1,66 @@
+# Workflow: wf-parallel-tasks
+# Multi-task workflow demonstrating parallel execution with multiple compute types
+
+name: wf-parallel-tasks
+state_machine_filepath: ../tests/9999-full-integration/workflows/wf-parallel-tasks/state-machine.json
+
+tasks:
+  - name: task-ec2
+    type: batch
+    batch:
+      compute_name: bc-ec2-optimal
+      container_properties: |
+        {
+          "image": "${shared.ecr_registry}/${shared.wait_stac_task_ecr_repo}:${shared.wait_stac_task_image_tag}",
+          "resourceRequirements": [
+            {"type": "VCPU", "value": "1"},
+            {"type": "MEMORY", "value": "${wf-parallel-tasks.task-ec2.memory}"}
+          ],
+          "environment": [
+            {"name": "CONFIG_VALUE", "value": "${wf-parallel-tasks.task-ec2.config_value}"}
+          ],
+          "command": ["run", "Ref::url", "--output", "Ref::url_out"]
+        }
+      parameters:
+        url: "replaced-at-job-submission"
+        url_out: "replaced-at-job-submission"
+
+  - name: task-fargate
+    type: batch
+    batch:
+      compute_name: bc-fargate-basic
+      container_properties: |
+        {
+          "image": "${shared.ecr_registry}/${shared.wait_stac_task_ecr_repo}:${shared.wait_stac_task_image_tag}",
+          "resourceRequirements": [
+            {"type": "VCPU", "value": "0.25"},
+            {"type": "MEMORY", "value": "${wf-parallel-tasks.task-fargate.memory}"}
+          ],
+          "environment": [
+            {"name": "CONFIG_VALUE", "value": "${wf-parallel-tasks.task-fargate.config_value}"}
+          ],
+          "command": ["run", "Ref::url", "--output", "Ref::url_out"]
+        }
+      parameters:
+        url: "replaced-at-job-submission"
+        url_out: "replaced-at-job-submission"
+
+  - name: task-spot
+    type: batch
+    batch:
+      compute_name: bc-spot-basic
+      container_properties: |
+        {
+          "image": "${shared.ecr_registry}/${shared.wait_stac_task_ecr_repo}:${shared.wait_stac_task_image_tag}",
+          "resourceRequirements": [
+            {"type": "VCPU", "value": "1"},
+            {"type": "MEMORY", "value": "${wf-parallel-tasks.task-spot.memory}"}
+          ],
+          "environment": [
+            {"name": "CONFIG_VALUE", "value": "${wf-parallel-tasks.task-spot.config_value}"}
+          ],
+          "command": ["run", "Ref::url", "--output", "Ref::url_out"]
+        }
+      parameters:
+        url: "replaced-at-job-submission"
+        url_out: "replaced-at-job-submission"

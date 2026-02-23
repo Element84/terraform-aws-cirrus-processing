@@ -1,0 +1,67 @@
+# IMPORTANT -------------------------------------------------------------------
+# This is a comprehensive compute example using EC2 Spot instances with a
+# launch template and fair-share job queue scheduling.
+# - Remove any sections that don't apply -- most deployments won't need all of this
+# - update_policy requires the AWSServiceRoleForBatch service-linked role to exist
+# - launch_template is ignored for FARGATE/FARGATE_SPOT environments
+# -----------------------------------------------------------------------------
+
+name: ec2-spot-processing
+
+compute_environment:
+  compute_resources:
+    # Use SPOT for lower cost, but only if tasks can handle abrupt interruption.
+    # EC2 (non-spot) is the safer default for tasks that aren't idempotent.
+    type: SPOT
+    max_vcpus: ${ec2-spot-processing.max_vcpus}
+    min_vcpus: 0
+    allocation_strategy: SPOT_CAPACITY_OPTIMIZED
+    bid_percentage: ${ec2-spot-processing.bid_percentage}
+    instance_type:
+      - m5
+      - m5d
+      - c5
+      - r5
+
+  # Without update_policy, compute environment updates replace the environment
+  # immediately and may terminate running jobs.
+  update_policy:
+    job_execution_timeout_minutes: 60
+    terminate_jobs_on_update: false
+
+# Expand root volume, add user-data, or override the AMI. Omit if not needed.
+launch_template:
+  ebs_optimized: true
+  block_device_mappings:
+    - device_name: /dev/xvda
+      ebs:
+        volume_size: 100
+        volume_type: gp3
+        delete_on_termination: true
+        encrypted: true
+
+# Without a job_queue block, a queue with defaults (FIFO) is created.
+# Use fair_share_policy when multiple workflows share this pool and you want
+# to prevent any one of them from monopolizing capacity.
+job_queue:
+  fair_share_policy:
+    compute_reservation: 0
+    share_decay_seconds: 300
+    share_distributions:
+      - share_identifier: high-priority
+        weight_factor: 2
+      - share_identifier: standard
+        weight_factor: 1
+
+# =============================================================================
+# EXAMPLE: compute_definitions_variables snippet (in your .tfvars)
+# =============================================================================
+#
+# compute_definitions_variables = {
+#   ec2-spot-processing = {
+#     max_vcpus      = 512
+#     bid_percentage = 60
+#   }
+# }
+#
+# -----------------------------------------------------------------------------

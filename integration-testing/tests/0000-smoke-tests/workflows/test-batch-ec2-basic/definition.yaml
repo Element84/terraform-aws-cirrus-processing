@@ -1,0 +1,27 @@
+# Test: batch-ec2-basic
+# Description: Basic Batch job on EC2 compute
+# Validates: EC2 batch execution, minimal configuration
+
+name: test-batch-ec2-basic
+state_machine_filepath: ../tests/0000-smoke-tests/workflows/test-batch-ec2-basic/state-machine.json
+
+tasks:
+  - name: task-wait
+    type: batch
+    batch:
+      compute_name: test-ec2-basic
+      container_properties: |
+        {
+          "image": "${shared.ecr_registry}/${shared.wait_stac_task_ecr_repo}:${shared.wait_stac_task_image_tag}",
+          "resourceRequirements": [
+            {"type": "VCPU", "value": "1"},
+            {"type": "MEMORY", "value": "${test-batch-ec2-basic.wait_task_memory}"}
+          ],
+          "environment": [
+            {"name": "CONFIG_VALUE", "value": "${test-batch-ec2-basic.config_value}"}
+          ],
+          "command": ["run", "Ref::url", "--output", "Ref::url_out"]
+        }
+      parameters:
+        url: "replaced-at-job-submission"
+        url_out: "replaced-at-job-submission"

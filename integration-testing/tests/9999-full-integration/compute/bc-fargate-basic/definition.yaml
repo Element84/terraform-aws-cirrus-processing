@@ -1,0 +1,11 @@
+# Compute: bc-fargate-basic
+# Fargate serverless compute
+
+name: bc-fargate-basic
+
+compute_environment:
+  compute_resources:
+    type: FARGATE
+    max_vcpus: ${bc-fargate-basic.max_vcpus}
+  state: ${bc-fargate-basic.state}
+  type: MANAGED

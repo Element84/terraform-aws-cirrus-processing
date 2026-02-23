@@ -1,0 +1,6 @@
+# AWS Lambda Python dependencies
+#
+# boto3 and botocore are pre-installed in AWS Lambda Python runtimes,
+# so they don't need to be packaged with the deployment.
+#
+# No additional dependencies required for this feeder implementation.

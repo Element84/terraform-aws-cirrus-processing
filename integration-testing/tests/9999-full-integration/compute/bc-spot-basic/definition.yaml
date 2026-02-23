@@ -1,0 +1,15 @@
+# Compute: bc-spot-basic
+# EC2 Spot instances with bid percentage
+
+name: bc-spot-basic
+
+compute_environment:
+  compute_resources:
+    type: SPOT
+    max_vcpus: ${bc-spot-basic.max_vcpus}
+    min_vcpus: ${bc-spot-basic.min_vcpus}
+    bid_percentage: ${bc-spot-basic.bid_percentage}
+    instance_type:
+      - optimal
+  state: ${bc-spot-basic.state}
+  type: MANAGED

@@ -1,0 +1,39 @@
+# Workflow: wf-lambda-complex
+# Lambda task with comprehensive configuration options
+# Validates: VPC, env_vars, memory, ephemeral storage, image_config, custom IAM
+
+name: wf-lambda-complex
+state_machine_filepath: ../tests/9999-full-integration/workflows/wf-lambda-complex/state-machine.json
+
+tasks:
+  - name: task-wait
+    type: lambda
+    lambda:
+      description: "Full-featured Lambda task for comprehensive testing"
+      ecr_image_uri: "${shared.ecr_registry}/${shared.wait_stac_task_ecr_repo}:${shared.wait_stac_task_image_tag}"
+      resolve_ecr_tag_to_digest: ${wf-lambda-complex.task-wait.resolve_ecr_tag_to_digest}
+      timeout_seconds: ${wf-lambda-complex.task-wait.timeout_seconds}
+      memory_mb: ${wf-lambda-complex.task-wait.memory_mb}
+      ephemeral_storage_mb: ${wf-lambda-complex.task-wait.ephemeral_storage_mb}
+      architectures:
+        - x86_64
+      env_vars:
+        CUSTOM_ENV_VAR: ${wf-lambda-complex.task-wait.custom_env_var}
+        PROCESSING_MODE: ${wf-lambda-complex.task-wait.processing_mode}
+      vpc_enabled: true
+      publish: true
+      image_config:
+        command:
+          - "./entrypoint.sh"
+        entry_point:
+          - "/bin/bash"
+        working_directory: "/task/wait"
+      role_statements:
+        - sid: AllowCirrusDataBucketRead
+          effect: Allow
+          actions:
+            - s3:ListBucket
+            - s3:GetObject
+          resources:
+            - "arn:aws:s3:::${builtin.CIRRUS_DATA_BUCKET}"
+            - "arn:aws:s3:::${builtin.CIRRUS_DATA_BUCKET}/*"

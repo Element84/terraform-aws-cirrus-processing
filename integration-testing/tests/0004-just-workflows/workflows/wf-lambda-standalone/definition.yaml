@@ -1,0 +1,14 @@
+# Workflow: wf-lambda-standalone
+# Lambda task - single definition test
+
+name: wf-lambda-standalone
+state_machine_filepath: ../tests/0004-just-workflows/workflows/wf-lambda-standalone/state-machine.json
+
+tasks:
+  - name: task-wait
+    type: lambda
+    lambda:
+      ecr_image_uri: "${shared.ecr_registry}/${shared.wait_stac_task_ecr_repo}:${shared.wait_stac_task_image_tag}"
+      timeout_seconds: 60
+      memory_mb: 512
+      vpc_enabled: true

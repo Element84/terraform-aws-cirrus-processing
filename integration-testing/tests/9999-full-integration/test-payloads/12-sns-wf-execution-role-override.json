@@ -1,0 +1,12 @@
+{
+  "description": "full-integration--sns--wf-execution-role-override",
+  "feeder": "feeder-sns-zip",
+  "feeder-route": "sns",
+  "workflow": "wf-execution-role-override",
+  "tasks": {
+    "task-ec2-with-override": { "seconds": 3 },
+    "task-fargate-auto-create": { "seconds": 3 },
+    "task-fargate-with-override": { "seconds": 3 }
+  },
+  "upload_options": { "path_template": "/data/${collection}/${id}/" }
+}

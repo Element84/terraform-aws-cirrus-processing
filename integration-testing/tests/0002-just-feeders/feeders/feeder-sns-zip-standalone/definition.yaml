@@ -1,0 +1,25 @@
+# Feeder: feeder-sns-zip-standalone
+# SNS trigger with ZIP Lambda deployment
+
+name: feeder-sns-zip-standalone
+
+lambda:
+  s3_bucket: "${shared.feeder_s3_bucket}"
+  s3_key: "${shared.feeder_s3_key}"
+  handler: "${shared.feeder_handler}"
+  runtime: "${shared.feeder_runtime}"
+  timeout_seconds: 30
+  memory_mb: 256
+  vpc_enabled: true
+  env_vars:
+    TEST_MODE: "true"
+    CIRRUS_PROCESS_QUEUE_URL: "${builtin.CIRRUS_PROCESS_QUEUE_URL}"
+
+sqs:
+  visibility_timeout_seconds: 60
+  max_receive_count: 3
+
+triggers:
+  sns:
+    - topic_arn: "${shared.sns_trigger_arn}"
+      raw_message_delivery: true

@@ -1,0 +1,10 @@
+{
+  "description": "full-integration--s3--wf-batch-fargate",
+  "feeder": "feeder-s3-zip",
+  "feeder-route": "s3",
+  "workflow": "wf-batch-fargate",
+  "tasks": {
+    "wait": { "seconds": 7 }
+  },
+  "upload_options": { "path_template": "/data/${collection}/${id}/" }
+}

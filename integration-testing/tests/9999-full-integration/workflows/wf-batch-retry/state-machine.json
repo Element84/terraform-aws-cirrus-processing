@@ -1,0 +1,42 @@
+{
+  "Comment": "full-integration: Batch Retry Strategy Workflow",
+  "StartAt": "task-retry",
+  "States": {
+    "task-retry": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "task-retry-pre-batch",
+          "States": {
+            "task-retry-pre-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_PRE_BATCH_LAMBDA_ARN}",
+              "Next": "task-retry-batch"
+            },
+            "task-retry-batch": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::batch:submitJob.sync",
+              "Parameters": {
+                "JobName": "task-retry",
+                "JobQueue": "${tasks.task-retry.batch.job_queue_arn}",
+                "JobDefinition": "${tasks.task-retry.batch.job_definition_arn}",
+                "Parameters": {
+                  "url.$": "$.url",
+                  "url_out.$": "$.url_out"
+                }
+              },
+              "Next": "task-retry-post-batch"
+            },
+            "task-retry-post-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_POST_BATCH_LAMBDA_ARN}",
+              "End": true
+            }
+          }
+        }
+      ],
+      "OutputPath": "$[0]",
+      "End": true
+    }
+  }
+}

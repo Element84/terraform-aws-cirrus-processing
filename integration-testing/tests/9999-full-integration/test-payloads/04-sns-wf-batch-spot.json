@@ -1,0 +1,10 @@
+{
+  "description": "full-integration--sns--wf-batch-spot",
+  "feeder": "feeder-sns-zip",
+  "feeder-route": "sns",
+  "workflow": "wf-batch-spot",
+  "tasks": {
+    "wait": { "seconds": 7 }
+  },
+  "upload_options": { "path_template": "/data/${collection}/${id}/" }
+}

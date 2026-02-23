@@ -1,0 +1,40 @@
+# IMPORTANT -------------------------------------------------------------------
+# This is a minimal Feeder example depicting SNS topic triggering.
+# - Point to an existing SNS topic ARN in triggers.sns
+# - Define the lambda that will be created to process messages from that topic
+# - Optionally, customize the SQS queue. If left out, as is done below, a default SQS queue will be created
+# -----------------------------------------------------------------------------
+
+name: basic-feeder
+
+triggers:
+  sns:
+    - topic_arn: ${basic-feeder.sns_topic_arn}
+
+# Note that the lambda options here are the same as for tasks
+lambda:
+  ecr_image_uri: ${shared.ecr_image_base}:${basic-feeder.image_tag}
+  ephemeral_storage_mb: 1024
+  timeout_seconds: 60
+  memory_mb: 128
+
+# sqs:
+#  This is optional, so we omit it here in this minimal example. When excluded, a default SQS queue will be created to
+#  buffer messages from your SNS/S3 trigger(s) to your Lambda.
+
+# =============================================================================
+# EXAMPLE: feeder_definitions_variables snippet (in your .tfvars)
+# =============================================================================
+#
+# feeder_definitions_variables = {
+#   shared = {
+#     # ECR registry base shared across all feeders
+#     ecr_image_base = "123456789012.dkr.ecr.us-west-2.amazonaws.com/my-feeder-image"
+#   }
+#   basic-feeder = {
+#     image_tag     = "v1.2.3"
+#     sns_topic_arn = "arn:aws:sns:us-west-2:123456789012:my-topic"
+#   }
+# }
+#
+# -----------------------------------------------------------------------------
