@@ -3,50 +3,28 @@
 # =============================================================================
 # This file contains infrastructure configuration that is shared between
 # mock-infra and base-infra (tests).
-#
-# SETUP INSTRUCTIONS:
-#   1. Copy this file to base.tfvars:
-#      cp base.tfvars.example base.tfvars
-#
-#   2. Update the values below with your AWS account-specific details
 # =============================================================================
 
 # AWS/Infrastructure
-# REQUIRED: Replace with your target AWS region
-# aws_region = "us-west-2"
+aws_region = "us-west-2"
 
 # Cirrus deployment metadata
-# REQUIRED: Replace with your values
-# project_name           = "your-project-name"
-# environment            = "test"
-# cirrus_deployment_name = "your-project-test"
-# resource_prefix        = "your-project-test-cirrus"
+resource_prefix        = "cptf-ci"
+cirrus_deployment_name = "cptf-ci"
+project_name           = "cptf"
+environment            = "ci"
 
-# VPC configuration (OPTIONAL)
-# If omitted, values are auto-discovered from the Control Tower VPC
-# (aws-controltower-VPC tag, private subnets, default security group).
-# Set these explicitly to override auto-discovery.
-# vpc_id                    = "vpc-xxxxxxxxxxxxxxxxx"
-# vpc_subnet_ids            = ["subnet-xxxxxxxxxxxxxxxxx"]
-# vpc_subnet_ids_are_public = false
-# vpc_security_group_ids    = ["sg-xxxxxxxxxxxxxxxxx"]
-
-# Cirrus configuration
 cirrus_inputs = {
-  # S3 buckets (can be empty strings - will be created if needed)
-  cirrus_data_bucket    = ""
-  cirrus_payload_bucket = ""
-
-  # Logging and monitoring
+  cirrus_data_bucket     = ""
+  cirrus_payload_bucket  = ""
   cirrus_log_level       = "DEBUG"
   deploy_alarms          = false
   warning_sns_topic_arn  = null
   critical_sns_topic_arn = null
 
-  # No API for testing
+  # No API
   api_settings = null
 
-  # Lambda and SQS configuration (adjust as needed for your tests)
   cirrus_process_lambda_timeout                             = 10
   cirrus_process_lambda_memory                              = 512
   cirrus_process_lambda_reserved_concurrency                = 16
@@ -61,7 +39,6 @@ cirrus_inputs = {
   cirrus_timestream_magnetic_store_retention_period_in_days = 93
   cirrus_timestream_memory_store_retention_period_in_hours  = 24
 
-  # Cirrus Lambda version configuration
   cirrus_lambda_version   = "1.3.2"
   cirrus_lambda_pyversion = "3.13"
 }

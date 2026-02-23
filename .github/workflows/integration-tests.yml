@@ -55,12 +55,6 @@ jobs:
           SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
           echo "value=cirrus-processing/${SLUG}/${SHORT_SHA}" >> $GITHUB_OUTPUT
 
-      - name: Write base.tfvars
-        env:
-          TFVARS_CONTENT: ${{ secrets.INTEGRATION_TEST_TFVARS }}
-        run: |
-          echo "$TFVARS_CONTENT" > integration-testing/base.tfvars
-
       - name: Deploy Dependencies
         id: deploy_deps
         working-directory: integration-testing

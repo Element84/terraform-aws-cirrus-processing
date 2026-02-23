@@ -19,6 +19,5 @@ venv
 # Integration testing
 !integration-testing/tmp/.gitkeep
 integration-testing/tmp/*
-integration-testing/base.tfvars
 integration-testing/**/*.zip
 integration-testing/*.zip

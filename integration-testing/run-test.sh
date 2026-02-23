@@ -262,13 +262,7 @@ deploy_dependencies() {
     # Check if base.tfvars exists
     if [[ ! -f "$SCRIPT_DIR/base.tfvars" ]]; then
         log_error "base.tfvars not found at $SCRIPT_DIR/base.tfvars"
-        log_info ""
-        log_info "Setup required:"
-        log_info "  1. Copy the example configuration:"
-        log_info "     cp $SCRIPT_DIR/base.tfvars.example $SCRIPT_DIR/base.tfvars"
-        log_info ""
-        log_info "  2. Edit base.tfvars with your details"
-        log_info ""
+        log_error "This file should be checked into the repository."
         exit 1
     fi
 
@@ -312,13 +306,7 @@ destroy_dependencies() {
     # Check if base.tfvars exists
     if [[ ! -f "$SCRIPT_DIR/base.tfvars" ]]; then
         log_error "base.tfvars not found at $SCRIPT_DIR/base.tfvars"
-        log_info ""
-        log_info "Setup required:"
-        log_info "  1. Copy the example configuration:"
-        log_info "     cp $SCRIPT_DIR/base.tfvars.example $SCRIPT_DIR/base.tfvars"
-        log_info ""
-        log_info "  2. Edit base.tfvars with your details"
-        log_info ""
+        log_error "This file should be checked into the repository."
         exit 1
     fi
 

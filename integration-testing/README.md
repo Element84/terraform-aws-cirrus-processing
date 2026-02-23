@@ -17,8 +17,7 @@ There are three primary test types:
 ```
 integration-testing/
 ├── run-test.sh              # Test orchestration script
-├── base.tfvars.example      # Example environment-level configuration
-├── base.tfvars              # User-populated environment-level configuration
+├── base.tfvars              # Shared environment-level configuration
 ├── vpc-data/                # VPC auto-discovery module (Control Tower convention)
 ├── base-infra/              # Test orchestration wrapper (wraps root module)
 ├── mock-infra/              # Test infrastructure (Cirrus core + test resources)
@@ -52,7 +51,7 @@ VPC configuration (VPC ID, subnets, security groups) is **optional** in `base.tf
 
 ### Variable Layering
 
-1. `base.tfvars` - Environment configuration (resource prefix, cirrus settings, optional VPC overrides). Populated by the user using `base.tfvars.example` as the guide.
+1. `base.tfvars` - Environment configuration (resource prefix, cirrus settings, optional VPC overrides). Checked into the repository with CI defaults.
 2. `test.tfvars` - Test-specific configuration (enable flags, module variables)
 3. Mock infrastructure outputs - Auto-injected via remote state (Cirrus resources, test buckets, SNS topics, Docker images)
 
