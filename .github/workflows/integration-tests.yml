@@ -4,6 +4,9 @@ on:
   push:
     branches: ["main"]
     tags: ["v*.*.*"]
+  # TODO: Remove pull_request trigger once testing is complete
+  pull_request:
+    branches: ["main"]
   workflow_dispatch:
 
 # Prevent concurrent runs to avoid AWS resource conflicts
