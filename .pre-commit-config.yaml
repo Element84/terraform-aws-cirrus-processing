@@ -24,6 +24,8 @@ repos:
           - --args=--config=__GIT_WORKING_DIR__/.tflint.hcl
         exclude: ^integration-testing/
       - id: terraform_trivy
+        args:
+          - --args=--skip-dirs="integration-testing"
         exclude: ^integration-testing/
       - id: terraform_docs
         args:
