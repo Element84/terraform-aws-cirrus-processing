@@ -25,6 +25,7 @@ repos:
         exclude: ^integration-testing/
       - id: terraform_trivy
         args:
+          - --hook-config=--parallelism-limit=1
           - --args=--skip-dirs="integration-testing,.devcontainer"
         exclude: ^integration-testing/
       - id: terraform_docs
