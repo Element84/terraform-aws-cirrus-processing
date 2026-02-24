@@ -223,6 +223,11 @@ resource "aws_launch_template" "this" {
   ebs_optimized = var.compute_config.launch_template.ebs_optimized
   user_data     = var.compute_config.launch_template.user_data != null ? base64encode(var.compute_config.launch_template.user_data) : null
 
+  metadata_options {
+    http_tokens   = "required"
+    http_endpoint = "enabled"
+  }
+
   dynamic "block_device_mappings" {
     for_each = coalesce(var.compute_config.launch_template.block_device_mappings, [])
     content {
