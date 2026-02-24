@@ -272,9 +272,9 @@ deploy_dependencies() {
         tf_flags+=("-auto-approve" "-no-color")
     fi
 
-    # Initialize Terraform with S3 backend
+    # Initialize Terraform with S3 backend (init output is safe to display)
     log_info "Initializing Terraform for mock-infra..."
-    run_quiet init_mock_infra_backend
+    init_mock_infra_backend
 
     # Apply with base.tfvars
     log_info "Applying mock infrastructure..."
@@ -316,9 +316,9 @@ destroy_dependencies() {
         tf_flags+=("-auto-approve" "-no-color")
     fi
 
-    # Initialize with S3 backend
+    # Initialize with S3 backend (init output is safe to display)
     log_info "Initializing Terraform for destroy..."
-    run_quiet init_mock_infra_backend
+    init_mock_infra_backend
 
     # Destroy with base.tfvars
     log_info "Destroying mock infrastructure..."
@@ -508,9 +508,9 @@ run_terraform() {
     # Change to base-infra directory (where module paths are correct)
     cd "$BASE_INFRA_DIR"
 
-    # Initialize Terraform with S3 backend for this test
+    # Initialize Terraform with S3 backend for this test (init output is safe to display)
     log_info "Initializing Terraform for test: $test_name"
-    run_quiet init_test_backend "$test_name"
+    init_test_backend "$test_name"
 
     # Build var-file arguments (include state config for terraform_remote_state)
     local var_files=(
