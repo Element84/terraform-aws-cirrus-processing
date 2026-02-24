@@ -43,8 +43,7 @@ graph TB
     classDef optional stroke-dasharray: 5 5
     class lambda,batch optional
 
-    style module fill:#f9f9f9,stroke:#333,stroke-width:2px
-    style tasks fill:#ffffff,stroke:#666,stroke-width:1px
+    style module fill:#f5f5f5,stroke:#999,stroke-width:1px
 ```
 
 *\* Tasks and Batch management permissions are conditionally created based on workflow configuration*

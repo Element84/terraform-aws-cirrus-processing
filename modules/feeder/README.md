@@ -33,7 +33,7 @@ graph TB
     classDef optional stroke-dasharray: 5 5
     class external_s3,external_sns optional
 
-    style module fill:#f9f9f9,stroke:#333,stroke-width:2px
+    style module fill:#f5f5f5,stroke:#999,stroke-width:1px
 ```
 
 > **Note:** Terraform's `aws_s3_bucket_notification` replaces all notifications on the target bucket. Use SNS as intermediary if multiple feeders are triggered by the same bucket.
