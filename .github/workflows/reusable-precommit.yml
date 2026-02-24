@@ -31,8 +31,8 @@ jobs:
 
       - name: Install terraform-docs
         run: |
-          LATEST=$(curl -s https://api.github.com/repos/terraform-docs/terraform-docs/releases/latest | jq -r '.tag_name')
-          curl -sSLo terraform-docs.tar.gz "https://github.com/terraform-docs/terraform-docs/releases/download/${LATEST}/terraform-docs-${LATEST}-linux-amd64.tar.gz"
+          VERSION="v0.21.0"
+          curl -sSLo terraform-docs.tar.gz "https://github.com/terraform-docs/terraform-docs/releases/download/${VERSION}/terraform-docs-${VERSION}-linux-amd64.tar.gz"
           tar -xzf terraform-docs.tar.gz terraform-docs
           chmod +x terraform-docs
           mv terraform-docs "$HOME/.local/bin/"
