@@ -73,29 +73,55 @@ module input variables point to them.
 
 ## Example Configurations
 
+### Usage Patterns
+
+Example module invocations are provided in [examples/usage-patterns/](examples/usage-patterns/) showing different ways to
+structure deployments depending on your needs. These examples focus on how to invoke the module, not
+on definition content - see [Definition Examples](#definition-examples) for example `definition.yaml` files.
+
+- [examples/usage-patterns/monolith/](examples/usage-patterns/monolith/) - all component types in a single invocation;
+  simplest starting point
+- [examples/usage-patterns/single-component-type/](examples/usage-patterns/single-component-type/) - deploy only one
+  component type (e.g., compute) while another team owns the rest
+- [examples/usage-patterns/single-component-instance/](examples/usage-patterns/single-component-instance/) - deploy exactly
+  one workflow; simplest standalone deployment
+- [examples/usage-patterns/private-and-public-subnets/](examples/usage-patterns/private-and-public-subnets/) - split compute
+  across public and private subnet tiers
+- [examples/usage-patterns/multi-region/](examples/usage-patterns/multi-region/) - deploy identical compute and workflows to
+  two regions via aliased providers
+
+### Definition Examples
+
 Example `definition.yaml` files are provided in [examples/definitions/](examples/definitions/) for each component type. Each
 file is annotated with usage notes and a corresponding `*_definitions_variables` snippet.
 
-### Feeders
+#### Feeders
 
-- [examples/definitions/feeders/basic-feeder/](examples/definitions/feeders/basic-feeder/) — minimal SNS trigger; good
+- [examples/definitions/feeders/basic-feeder/](examples/definitions/feeders/basic-feeder/) - minimal SNS trigger; good
   starting point for most feeders
-- [examples/definitions/feeders/complex-feeder/](examples/definitions/feeders/complex-feeder/) — multiple S3 and SNS
+- [examples/definitions/feeders/complex-feeder/](examples/definitions/feeders/complex-feeder/) - multiple S3 and SNS
   triggers, SQS customization, role statements
 
-### Compute
+#### Compute
 
-- [examples/definitions/compute/fargate-basic/](examples/definitions/compute/fargate-basic/) — minimal Fargate serverless;
+- [examples/definitions/compute/fargate-basic/](examples/definitions/compute/fargate-basic/) - minimal Fargate serverless;
   simplest starting point
-- [examples/definitions/compute/ec2-spot-processing/](examples/definitions/compute/ec2-spot-processing/) — EC2 Spot with
+- [examples/definitions/compute/ec2-spot-processing/](examples/definitions/compute/ec2-spot-processing/) - EC2 Spot with
   launch template, instance type selection, fair-share job queue
 
-### Workflows
+#### Workflows
 
-- [examples/definitions/workflows/simple-lambda-example/](examples/definitions/workflows/simple-lambda-example/) — single
+- [examples/definitions/workflows/simple-lambda-example/](examples/definitions/workflows/simple-lambda-example/) - single
   Lambda task
-- [examples/definitions/workflows/batch-workflow-example/](examples/definitions/workflows/batch-workflow-example/) — Batch
+- [examples/definitions/workflows/batch-workflow-example/](examples/definitions/workflows/batch-workflow-example/) - Batch
   task on Fargate with container properties, role statements, and pre/post-batch structure
+
+### State Machine Snippets
+
+Copy-paste starting points for individual states within a workflow's `state-machine.json`.
+
+- [examples/state-machine-snippets/state-machine-lambda-state-snippet.txt](examples/state-machine-snippets/state-machine-lambda-state-snippet.txt) - Lambda task state with retry and error handling
+- [examples/state-machine-snippets/state-machine-batch-state-snippet.txt](examples/state-machine-snippets/state-machine-batch-state-snippet.txt) - Batch task Parallel block with pre-batch, batch, and post-batch states
 
 ## Cirrus Task Infrastructure vs STAC Task Code
 
@@ -348,7 +374,7 @@ machine is defined by a JSON file that uses the [AWS States Language](https://st
      [Adding Tasks to a Workflow](#adding-tasks-to-a-workflow) below for details.
    - If you add any template variables, update `workflow_definitions_variables` for each
      environment-specific input variable file. See
-     [Template Variables in YAML Definitions and State Machine JSONs](#template-variables-in-yaml-definitions-and-state-machine-jsons)
+     [Template Variables in YAML Definitions and State Machine JSONs](#templating-in-yaml-definitions-and-state-machine-jsons)
      above for more information.
 4. Create a `state-machine.json` in your workflow directory.
    - See [Configuring a Workflow State Machine](#configuring-a-workflow-state-machine) below to get
@@ -403,7 +429,7 @@ Regardless of which type you choose, it can always be changed later.
      an example workflow definition with a lambda task.
    - If you add any template variables, update `workflow_definitions_variables` for each
      environment-specific input variable file. See
-     [Template Variables in YAML Definitions and State Machine JSONs](#template-variables-in-yaml-definitions-and-state-machine-jsons)
+     [Template Variables in YAML Definitions and State Machine JSONs](#templating-in-yaml-definitions-and-state-machine-jsons)
      above for more information.
 
 #### Batch Tasks
@@ -427,7 +453,7 @@ Prefer reusing compute environments when possible.
      for an example workflow definition with a batch task.
    - If you add any template variables, update `workflow_definitions_variables` for each
      environment-specific input variable file. See
-     [Template Variables in YAML Definitions and State Machine JSONs](#template-variables-in-yaml-definitions-and-state-machine-jsons)
+     [Template Variables in YAML Definitions and State Machine JSONs](#templating-in-yaml-definitions-and-state-machine-jsons)
      above for more information.
 
 ### Batch Compute Environments
@@ -447,7 +473,7 @@ multiple workflows.
    - See [examples/definitions/compute/](examples/definitions/compute/) for example compute definitions.
    - If you add any template variables, update `compute_definitions_variables` for each
      environment-specific input variable file. See
-     [Template Variables in YAML Definitions and State Machine JSONs](#template-variables-in-yaml-definitions-and-state-machine-jsons)
+     [Template Variables in YAML Definitions and State Machine JSONs](#templating-in-yaml-definitions-and-state-machine-jsons)
      above for more information.
 
 ### Configuring a Workflow State Machine
@@ -472,9 +498,9 @@ State machine definitions often contain some level of boilerplate, especially fo
 See the following for concrete examples of lambda and batch task states:
 
 - Lambda task state:
-  [examples/definitions/state-machine-snippets/state-machine-lambda-state-snippet.txt](examples/definitions/state-machine-snippets/state-machine-lambda-state-snippet.txt)
+  [examples/state-machine-snippets/state-machine-lambda-state-snippet.txt](examples/state-machine-snippets/state-machine-lambda-state-snippet.txt)
 - Batch task state:
-  [examples/definitions/state-machine-snippets/state-machine-batch-state-snippet.txt](examples/definitions/state-machine-snippets/state-machine-batch-state-snippet.txt)
+  [examples/state-machine-snippets/state-machine-batch-state-snippet.txt](examples/state-machine-snippets/state-machine-batch-state-snippet.txt)
 
 Whenever you need to create a `State` object in your state machine JSON:
 
