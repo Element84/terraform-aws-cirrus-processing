@@ -1178,6 +1178,7 @@ main() {
                 ;;
             --ci)
                 CI_MODE=true
+                export TF_IN_AUTOMATION=1
                 log_info "Running in CI mode (non-interactive)"
                 shift
                 ;;
