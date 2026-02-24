@@ -45,7 +45,7 @@ jobs:
         with:
           aws-region: ${{ secrets.FD_CICD_AWS_REGION }}
           role-to-assume: ${{ secrets.FD_CICD_AWS_ROLE }}
-          role-duration-seconds: 7200
+          role-duration-seconds: 1800
 
       - name: Compute state key prefix
         id: state_prefix
@@ -71,7 +71,7 @@ jobs:
         with:
           aws-region: ${{ secrets.FD_CICD_AWS_REGION }}
           role-to-assume: ${{ secrets.FD_CICD_AWS_ROLE }}
-          role-duration-seconds: 3600
+          role-duration-seconds: 1800
 
       - name: Destroy Test Resources
         if: always()
