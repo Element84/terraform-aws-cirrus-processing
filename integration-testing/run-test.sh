@@ -75,9 +75,24 @@ log_detail() {
 
 # Run a command, suppressing stdout/stderr in CI mode to prevent
 # sensitive infrastructure details from appearing in public logs.
+# On failure, logs are uploaded to the S3 state bucket so they can be
+# retrieved for debugging.
 run_quiet() {
     if [[ "$CI_MODE" == "true" ]]; then
-        "$@" > /dev/null 2>&1
+        local log_file="${TMP_DIR}/terraform-$(date +%s%N).log"
+        mkdir -p "$TMP_DIR"
+        if ! "$@" > "$log_file" 2>&1; then
+            if aws s3 cp "$log_file" \
+                "s3://${STATE_BUCKET}/${STATE_KEY_PREFIX}/logs/$(basename "$log_file")" \
+                > /dev/null 2>&1; then
+                log_error "Command failed: $*. Logs: s3://${STATE_BUCKET}/${STATE_KEY_PREFIX}/logs/$(basename "$log_file")"
+            else
+                log_error "Command failed: $*. Log upload also failed."
+            fi
+            rm -f "$log_file"
+            return 1
+        fi
+        rm -f "$log_file"
     else
         "$@"
     fi
