@@ -26,7 +26,6 @@ locals {
     var.feeder_config.lambda.env_vars,
     { CIRRUS_PROCESS_QUEUE_URL = var.process_queue.url }
   )
-  # USE BUILTIN VAR LOOKUP
 
   # Concurrency configuration
   has_provisioned_concurrency = var.feeder_config.lambda.provisioned_concurrent_executions != null
