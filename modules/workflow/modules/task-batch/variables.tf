@@ -51,15 +51,33 @@ variable "task_config" {
   Configuration for the Batch task.
 
   `name`: Identifier for the task.
-  `role_statements`: IAM statements for job role.
-  `batch.compute_name`: Key into workflow_compute map (handled by parent).
-  `batch.container_properties`: JSON string for container configuration.
-  `batch.resolve_ecr_tag_to_digest`: Resolve mutable tags to immutable digests.
-  `batch.timeout_seconds`: Job timeout.
-  `batch.retry_strategy`: Retry configuration.
-  `batch.scheduling_priority`: Priority for fair share scheduling.
-  `batch.share_identifier`: Share identifier for fair share scheduling.
-  `batch.parameters`: Default parameter values.
+
+  `role_statements`: Optional list of IAM policy statements for the job role.
+  - `sid`: Statement ID (required)
+  - `effect`: Allow or Deny (required)
+  - `actions`: List of allowed actions (optional, mutually exclusive with `not_actions`)
+  - `resources`: List of resource ARNs (optional, mutually exclusive with `not_resources`)
+  - `not_actions`: List of excluded actions (optional)
+  - `not_resources`: List of excluded resource ARNs (optional)
+  - `conditions`: Optional list of IAM conditions
+    - `test`: Condition operator, e.g. StringEquals (required)
+    - `variable`: Condition key (required)
+    - `values`: List of condition values (required)
+
+  `batch`: Batch job definition configuration (required).
+  - `container_properties`: JSON string for container configuration (required)
+  - `resolve_ecr_tag_to_digest`: Resolve mutable ECR tags to immutable digests (default: false)
+  - `timeout_seconds`: Job timeout in seconds (optional)
+  - `scheduling_priority`: Priority for fair share scheduling (optional)
+  - `share_identifier`: Share identifier for fair share scheduling (optional)
+  - `parameters`: Map of default parameter values (optional)
+  - `retry_strategy`: Optional retry configuration
+    - `attempts`: Number of retry attempts (required)
+    - `evaluate_on_exit`: Optional list of exit-condition evaluations
+      - `action`: Action to take, e.g. RETRY or EXIT (required)
+      - `on_exit_code`: Exit code pattern to match (optional)
+      - `on_reason`: Reason pattern to match (optional)
+      - `on_status_reason`: Status reason pattern to match (optional)
   DESCRIPTION
 
   type = object({

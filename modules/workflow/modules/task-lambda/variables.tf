@@ -61,27 +61,42 @@ variable "task_config" {
   Configuration for the Lambda task.
 
   `name`: Identifier for the task. Valid characters: [A-Za-z0-9-]
-  `role_statements`: Additional IAM policy statements for the Lambda role
 
-  `lambda`: Lambda function configuration (required)
-    - `vpc_enabled`: Deploy in VPC
-    - `ecr_image_uri`: ECR image URI for container-based Lambda
-    - `resolve_ecr_tag_to_digest`: Force updates when mutable tag changes
-    - `filename`: Local ZIP file path (relative to root module)
-    - `s3_bucket` + `s3_key`: S3-hosted ZIP file
-    - `handler`: Function handler (for ZIP packages)
-    - `runtime`: Lambda runtime (for ZIP packages)
-    - `timeout_seconds`: Function timeout
-    - `memory_mb`: Memory allocation in MB
-    - `ephemeral_storage_mb`: /tmp storage in MB
-    - `architectures`: CPU architectures (e.g., ["x86_64"] or ["arm64"])
-    - `env_vars`: Environment variables
-    - `image_config`: Container image overrides
-    - `description`: Function description
-    - `publish`: Publish versions
-    - `provisioned_concurrent_executions`: Number of instances to keep warm (WARNING: significant cost implications)
-    - `reserved_concurrent_executions`: Maximum concurrent executions (-1 for unreserved)
-    - `alias_name`: Alias name for provisioned concurrency (default: "provisioned")
+  `role_statements`: Optional list of additional IAM policy statements for the Lambda role.
+  - `sid`: Statement ID (required)
+  - `effect`: Allow or Deny (required)
+  - `actions`: List of allowed actions (optional, mutually exclusive with `not_actions`)
+  - `resources`: List of resource ARNs (optional, mutually exclusive with `not_resources`)
+  - `not_actions`: List of excluded actions (optional)
+  - `not_resources`: List of excluded resource ARNs (optional)
+  - `conditions`: Optional list of IAM conditions
+    - `test`: Condition operator, e.g. StringEquals (required)
+    - `variable`: Condition key (required)
+    - `values`: List of condition values (required)
+
+  `lambda`: Lambda function configuration (required).
+  - `vpc_enabled`: Deploy in VPC (default: false)
+  - `description`: Function description (optional)
+  - `ecr_image_uri`: ECR image URI for container-based Lambda (optional)
+  - `resolve_ecr_tag_to_digest`: Force updates when mutable tag changes (default: false)
+  - `filename`: Local ZIP file path, relative to root module (optional)
+  - `s3_bucket`: S3 bucket containing the deployment package (optional)
+  - `s3_key`: S3 key of the deployment package (optional)
+  - `handler`: Function handler, for ZIP packages (optional)
+  - `runtime`: Lambda runtime, for ZIP packages (optional)
+  - `timeout_seconds`: Function timeout in seconds (default: 900)
+  - `memory_mb`: Memory allocation in MB (default: 128)
+  - `ephemeral_storage_mb`: /tmp storage in MB (default: 512)
+  - `architectures`: CPU architectures, e.g. ["x86_64"] or ["arm64"] (default: ["x86_64"])
+  - `env_vars`: Map of environment variables (default: {})
+  - `publish`: Publish versions (default: false)
+  - `provisioned_concurrent_executions`: Number of instances to keep warm (optional, WARNING: significant cost implications)
+  - `reserved_concurrent_executions`: Maximum concurrent executions, -1 for unreserved (default: -1)
+  - `alias_name`: Alias name for provisioned concurrency (default: "provisioned")
+  - `image_config`: Optional container image overrides
+    - `command`: Override CMD for the container (optional)
+    - `entry_point`: Override ENTRYPOINT for the container (optional)
+    - `working_directory`: Override working directory (optional)
   DESCRIPTION
 
   type = object({

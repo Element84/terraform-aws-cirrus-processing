@@ -80,7 +80,69 @@ variable "state_machine_vars" {
 }
 
 variable "workflow_config" {
-  description = "Complete workflow definition including tasks and state machine."
+  description = <<-DESCRIPTION
+  Complete workflow definition including tasks and state machine.
+
+  `name`: Identifier for the workflow. Must be unique per regional cirrus deployment.
+
+  `publish`: Whether to publish a version of the state machine (default: false).
+
+  `state_machine_filepath`: Path to the ASL (Amazon States Language) JSON file for the state machine.
+
+  `role_statements`: Optional list of additional IAM policy statements for the state machine execution role.
+  - `sid`: Statement ID (required)
+  - `effect`: Allow or Deny (required)
+  - `actions`: List of allowed actions (optional, mutually exclusive with `not_actions`)
+  - `resources`: List of resource ARNs (optional, mutually exclusive with `not_resources`)
+  - `not_actions`: List of excluded actions (optional)
+  - `not_resources`: List of excluded resource ARNs (optional)
+  - `conditions`: Optional list of IAM conditions
+    - `test`: Condition operator, e.g. StringEquals (required)
+    - `variable`: Condition key (required)
+    - `values`: List of condition values (required)
+
+  `tasks`: Optional list of task definitions (default: []).
+  - `name`: Identifier for the task (required)
+  - `type`: Task type, one of "lambda" or "batch" (required)
+  - `role_statements`: Optional list of additional IAM policy statements for the task role
+    - (same structure as workflow-level `role_statements` above)
+  - `lambda`: Lambda function configuration (required when type is "lambda")
+    - `vpc_enabled`: Deploy in VPC (required)
+    - `description`: Function description (optional)
+    - `ecr_image_uri`: ECR image URI for container-based Lambda (optional)
+    - `resolve_ecr_tag_to_digest`: Force updates when mutable tag changes (optional)
+    - `filename`: Local ZIP file path, relative to root module (optional)
+    - `s3_bucket`: S3 bucket containing the deployment package (optional)
+    - `s3_key`: S3 key of the deployment package (optional)
+    - `handler`: Function handler, for ZIP packages (optional)
+    - `runtime`: Lambda runtime, for ZIP packages (optional)
+    - `timeout_seconds`: Function timeout in seconds (optional)
+    - `memory_mb`: Memory allocation in MB (optional)
+    - `ephemeral_storage_mb`: /tmp storage in MB (optional)
+    - `architectures`: CPU architectures, e.g. ["x86_64"] or ["arm64"] (optional)
+    - `env_vars`: Map of environment variables (optional)
+    - `publish`: Publish versions (optional)
+    - `image_config`: Optional container image overrides
+      - `command`: Override CMD for the container (optional)
+      - `entry_point`: Override ENTRYPOINT for the container (optional)
+      - `working_directory`: Override working directory (optional)
+  - `batch`: Batch job definition configuration (required when type is "batch")
+    - `compute_name`: Key into the `workflow_compute` map (required)
+    - `execution_role_arn`: Override execution role ARN (optional; Fargate: auto-created if null, EC2: uses instance profile if null)
+    - `container_properties`: JSON string for container configuration (required)
+    - `resolve_ecr_tag_to_digest`: Force updates when mutable tag changes (optional)
+    - `timeout_seconds`: Job timeout in seconds (optional)
+    - `scheduling_priority`: Priority for fair share scheduling (optional)
+    - `share_identifier`: Share identifier for fair share scheduling (optional)
+    - `parameters`: Map of default parameter values (optional, values must not be empty strings)
+    - `retry_strategy`: Optional retry configuration
+      - `attempts`: Number of retry attempts (required)
+      - `evaluate_on_exit`: Optional list of exit-condition evaluations
+        - `action`: Action to take, e.g. RETRY or EXIT (required)
+        - `on_exit_code`: Exit code pattern to match (optional)
+        - `on_reason`: Reason pattern to match (optional)
+        - `on_status_reason`: Status reason pattern to match (optional)
+  DESCRIPTION
   type = object({
     name = string
 
