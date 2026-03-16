@@ -318,7 +318,15 @@ You do not need to define these as tasks in your workflow definition.
   - `${builtin.CIRRUS_PAYLOAD_BUCKET}`
   - `${builtin.CIRRUS_PRE_BATCH_LAMBDA_ARN}`
   - `${builtin.CIRRUS_POST_BATCH_LAMBDA_ARN}`
-  - ...see cirrus-core for full list
+  - `${builtin.CIRRUS_EVENT_DB_AND_TABLE}`
+  - `${builtin.CIRRUS_PROCESS_QUEUE_URL}`
+  - `${builtin.CIRRUS_PROCESS_QUEUE_ARN}`
+  - `${builtin.CIRRUS_WORKFLOW_EVENT_TOPIC_ARN}`
+  - `${builtin.CIRRUS_LOG_LEVEL}`
+  - `${builtin.CIRRUS_STATE_DB}`
+  - `${builtin.CIRRUS_BASE_WORKFLOW_ARN}`
+  - `${builtin.CIRRUS_PREFIX}`
+  - `${builtin.CIRRUS_CLI_IAM_ARN}`
 - Organize namespace keys consistently to avoid configuration errors. Common conventions include:
   - Using a `shared` key for cross-definition values (e.g., a shared ECR registry hostname or API
     URL) if you are deploying multiple instances of a component.
@@ -329,34 +337,48 @@ You do not need to define these as tasks in your workflow definition.
 
 ## Public vs Private Subnets
 
-When designing Cirrus workflows and tasks, be mindful of where you place compute.
+When designing Cirrus workflows and tasks, be mindful of where you place compute. Improper
+configuration can result in significant unexpected charges from data ingress/egress charges or
+internet accessibility issues.
 
 The following table outlines behavior between resource and subnet types:
 
-| Resource Type | Subnet Type | Public IP? | Internet/ECR Access | Monthly Cost Concern |
+| Resource Type | Subnet Type | Public IP? | Internet/ECR Access | Additional Cost Concern |
 | :--- | :--- | :--- | :--- | :--- |
-| **EC2 Instance** | **Public** | Yes | **OK** (via IGW) | Public IPv4 Charge (~$3.60/mo) |
-| **Fargate Task** | **Public** | Yes | **OK** (via IGW) | Public IPv4 Charge (~$3.60/mo) |
-| **Standard Lambda** | **N/A** | AWS Managed | **OK** (Managed) | None (Standard Lambda rates) |
+| **EC2 Instance** | **Public** | Yes | **OK** (via IGW) | Public IPv4 Charge (~$3.60/mo); standard egress rates apply¹ |
+| **Fargate Task** | **Public** | Yes | **OK** (via IGW) | Public IPv4 Charge (~$3.60/mo); standard egress rates apply¹ |
+| **Standard Lambda** | **N/A** | AWS Managed | **OK** (Managed) | Standard Lambda rates; standard egress rates apply¹ |
 | **VPC Lambda** | **Public** | **No** | **FAIL** (No Public IP) | N/A |
-| **Any VPC Resource** | **Private** | No | **OK** (via NAT) | **NAT Processing (~$0.045/GB)** |
+| **Any VPC Resource** | **Private** | No | **OK** (via NAT) | **NAT Processing (~$0.045/GB in + out)¹ ², plus standard egress** |
+
+> ¹ Standard AWS data transfer out charges (~$0.09/GB) apply to all configurations. Inbound data
+> transfer from the internet is free for all resource types.
+>
+> ² NAT processing charges are incurred _in addition to_ standard data transfer out charges, not
+> instead of them.
 
 While deploying compute resources into private subnets is generally preferred for security, it
-introduces siginificant cost considerations for data-intensive processing.
+introduces significant cost considerations for data-intensive processing.
 
-NAT gateways charge ~$0.045/GB for data going in both directions. For tasks that are routinely
-working with large data volumes, consider placing them in a public subnet instead; this bypasses
-NAT entirely. If you do, just ensure the security groups you specify are sufficiently locked down
-on ingress to prevent exposure.
+NAT gateways provide internet access for resources in private subnets by routing outbound traffic
+through a managed gateway in a public subnet. These gateways charge ~$0.045/GB for data processed,
+regardless of direction. For tasks that are routinely working with large data volumes, consider placing
+them in a public subnet instead; this bypasses NAT entirely. If you do, just ensure the security groups
+you specify are sufficiently locked down on ingress to prevent exposure.
 
-Regardless, always attach an S3 gateway endpoint. It's free, routes traffic over the AWS private
+Note that lambdas cannot be both in a VPC and in a public subnet as they cannot have public IPs
+assigned to them.
+
+Always attach an S3 gateway endpoint. It's free, routes traffic over the AWS private
 network, and bypasses NAT regardless of subnet type. Other interface endpoints can be used as
 needed, though they have a small cost.
 
 ## Creating Cirrus Workflows
 
 Cirrus workflows are pipelines of one or more Cirrus tasks run via AWS State Machines. An AWS state
-machine is defined by a JSON file that uses the [AWS States Language](https://states-language.net/).
+machine is defined by a JSON file that uses the [AWS States Language](https://states-language.net/). See the
+[AWS State Machine](https://docs.aws.amazon.com/step-functions/latest/dg/concepts-statemachines.html) documentation
+for a deeper technical dive.
 
 ### Creating a Workflow
 
@@ -410,7 +432,8 @@ your task:
     task startup times, and generally more expensive (can be mitigated).
   - **Format**: requires your STAC task to be packaged as a Docker image that implements the
     stac-task CLI interface as the container entrypoint.
-  - **Suitable for**: operations with consistently high resource requirements.
+  - **Suitable for**: operations that are long-running or have consistently high resource
+    requirements that lambda cannot provide.
 
 Regardless of which type you choose, it can always be changed later.
 
@@ -437,7 +460,7 @@ Regardless of which type you choose, it can always be changed later.
 Batch tasks require a compute environment to be configured first. If you already have one applicable
 to your target task, note its name. Otherwise, see
 [Batch Compute Environments](#batch-compute-environments) below to create one, then return here.
-Prefer reusing compute environments when possible.
+Prefer reusing compute environments when possible - **the default quota is 50 per region**.
 
 1. Determine a name for your task.
    - Use lowercase alphanumerics and hyphens.
@@ -516,8 +539,11 @@ Whenever you need to create a `State` object in your state machine JSON:
 
 #### Batch Tasks in Workflows
 
-Batch task states are more complex than lambda task states because AWS Batch cannot directly pass a
-Cirrus payload. Each batch task must be wrapped in a `Parallel` block with three states:
+Batch task states are more complex than lambda task states because AWS Batch's `SubmitJob` API
+only accepts flat key/value string pairs as job `parameters` - it has no mechanism to pass a
+structured JSON payload directly the way Lambda does. As a result, Cirrus payloads must be staged
+to S3 first and passed to the batch job as an S3 URL. Each batch task must therefore be wrapped
+in a `Parallel` block with three states:
 
 1. A **pre-batch** lambda that writes the Cirrus payload to S3 and passes the resulting S3 URL to
    the batch job.
