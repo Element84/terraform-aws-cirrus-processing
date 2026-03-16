@@ -17,7 +17,7 @@ tasks:
       compute_name: fargate-basic
 
       # Template variable namespaces available inside container_properties:
-      #   ${builtin.*}           Cirrus SSM parameters (bucket names, ARNs, etc.)
+      #   ${builtin.*}                 Cirrus SSM parameters (bucket names, ARNs, etc.)
       #   ${batch-workflow-example.*}  Your variables from workflow_definitions_variables
       container_properties: |
         {
@@ -35,7 +35,9 @@ tasks:
 
       # Defaults for Batch job parameters; Step Functions overrides these at
       # runtime. Every "Ref::" reference in `command` needs an entry here.
-      # IMPORTANT: for normal cirrus batch jobs, `parameters` MUST be present
+      # IMPORTANT: `parameters` should always be present for cirrus batch jobs
+      # as this is how input/output payload URLs are made known to the task. Only
+      # remove it if you do not need that functionality, though it is unlikely.
       parameters:
         payload_url: "replaced-at-job-submission"
         output_url: "replaced-at-job-submission"
