@@ -2,15 +2,98 @@
 # =============================================================================
 # Integration Test Runner for cirrus-processing
 # =============================================================================
-# Manages deployment and execution of integration tests with proper state
-# isolation and dependency management. Uses S3 backend for state persistence.
+#
+# Orchestrates the full lifecycle of integration tests for the
+# cirrus-processing Terraform modules: deploying mock infrastructure
+# (Cirrus core + test resources), provisioning per-test compute/feeder/
+# workflow resources via the repository's root module, submitting JSON
+# payloads to trigger end-to-end pipelines, polling for workflow
+# completions, inspecting DLQs for failures, and tearing everything down.
+#
+# Terraform state is persisted in S3 with isolated keys per deployment
+# (<prefix>/mock-infra/ and <prefix>/<test-name>/), so orphaned resources
+# from failed runs can always be cleaned up by re-running with the same
+# backend configuration.
+#
+# Dependencies:
+#   - terraform  (>= 1.x)
+#   - aws cli    (v2)
+#   - jq
+#   - bash       (>= 4.x)
+#
+# Environment:
+#   AWS credentials are resolved via --profile/--region flags (which set
+#   AWS_PROFILE and AWS_DEFAULT_REGION) or the usual AWS environment
+#   variables.  In CI mode (--ci), Terraform operations are auto-approved
+#   and color output is disabled; stdout/stderr from terraform commands is
+#   suppressed and uploaded to S3 on failure.
+#
+# Directory layout expected by this script:
+#   integration-testing/
+#   ├── run-test.sh            # This script
+#   ├── base.tfvars            # Shared environment-level configuration
+#   ├── vpc-data/              # Optional VPC auto-discovery (Control Tower)
+#   ├── base-infra/            # Terraform wrapper invoking the root module
+#   ├── mock-infra/            # Cirrus core + supplementary test resources
+#   │   └── src/               # Test artifacts (Lambda zips, Docker images)
+#   ├── tests/                 # Test definitions
+#   │   └── <test-name>/
+#   │       ├── test.tfvars    # Test-specific variables
+#   │       ├── test-payloads/ # JSON payloads (feeder-route: s3|sns)
+#   │       ├── compute/       # Compute definition YAMLs
+#   │       ├── feeders/       # Feeder definition YAMLs
+#   │       └── workflows/     # Workflow definition YAMLs
+#   └── tmp/                   # Cached terraform outputs (gitignored)
+#
+# Variable layering (in order of precedence):
+#   1. base.tfvars        – environment config (prefix, cirrus settings, VPC)
+#   2. test.tfvars        – per-test flags and module variables
+#   3. mock-infra outputs – auto-injected via terraform_remote_state
+#
+# Test execution flow:
+#   1. Deploy mock infrastructure   (--deploy-deps)
+#   2. Deploy test resources         (<test> --deploy  or  <test>)
+#   3. Submit payloads               (S3/SNS triggers invoke feeders)
+#   4. Poll completion queue         (EventBridge → SQS, with DLQ checks)
+#   5. Destroy test resources        (<test> --destroy)
+#   6. Destroy mock infrastructure   (--destroy-deps)
+#
+#   Each payload is tagged with a unique Test Run ID to prevent stale
+#   message attribution across runs.
 #
 # Usage:
-#   ./run-test.sh --state-bucket <bucket> --deploy-deps
-#   ./run-test.sh --state-bucket <bucket> --destroy-deps
-#   ./run-test.sh --state-bucket <bucket> <test-name>
-#   ./run-test.sh --state-bucket <bucket> <test-name> --plan
-#   ./run-test.sh --state-bucket <bucket> <test-name> --destroy
+#   ./run-test.sh [options] --deploy-deps             Deploy mock infra
+#   ./run-test.sh [options] --destroy-deps            Destroy mock infra
+#   ./run-test.sh [options] <test-name>               Full run (deploy+submit+poll)
+#   ./run-test.sh [options] <test-name> --plan        Plan only
+#   ./run-test.sh [options] <test-name> --deploy      Deploy without submitting
+#   ./run-test.sh [options] <test-name> --submit      Submit payloads (infra must exist)
+#   ./run-test.sh [options] <test-name> --destroy     Destroy test resources
+#   ./run-test.sh --list                              List available tests
+#   ./run-test.sh --help                              Show full help text
+#
+# Options:
+#   --state-bucket <name>        S3 bucket for Terraform state (required)
+#   --state-key-prefix <prefix>  S3 key prefix (default: cirrus-processing)
+#   --state-region <region>      Region of state bucket (default: --region)
+#   --profile <name>             Set AWS_PROFILE
+#   --region <region>            Set AWS_DEFAULT_REGION
+#   --ci                         Non-interactive mode (auto-approve, no color)
+#
+# Examples:
+#   # One-shot smoke test
+#   ./run-test.sh --state-bucket my-bucket --profile dev --region us-west-2 \
+#       --deploy-deps
+#   ./run-test.sh --state-bucket my-bucket 0000-smoke-tests
+#   ./run-test.sh --state-bucket my-bucket 0000-smoke-tests --destroy
+#   ./run-test.sh --state-bucket my-bucket --destroy-deps
+#
+#   # CI pipeline
+#   ./run-test.sh --ci --state-bucket my-bucket --deploy-deps
+#   ./run-test.sh --ci --state-bucket my-bucket 9999-full-integration
+#   ./run-test.sh --ci --state-bucket my-bucket 9999-full-integration --destroy
+#   ./run-test.sh --ci --state-bucket my-bucket --destroy-deps
+#
 # =============================================================================
 
 set -euo pipefail
@@ -295,7 +378,7 @@ deploy_dependencies() {
     log_info "Applying mock infrastructure..."
     run_quiet terraform apply \
         -compact-warnings \
-        "${tf_flags[@]}" \
+        ${tf_flags[@]+"${tf_flags[@]}"} \
         -var-file="$SCRIPT_DIR/base.tfvars"
 
     log_success "Mock infrastructure deployed successfully!"
@@ -339,7 +422,7 @@ destroy_dependencies() {
     log_info "Destroying mock infrastructure..."
     run_quiet terraform destroy \
         -compact-warnings \
-        "${tf_flags[@]}" \
+        ${tf_flags[@]+"${tf_flags[@]}"} \
         -var-file="$SCRIPT_DIR/base.tfvars"
 
     log_success "Mock infrastructure destroyed successfully!"
@@ -549,7 +632,7 @@ run_terraform() {
             ;;
         apply)
             log_info "Running terraform apply..."
-            run_quiet terraform apply -compact-warnings "${tf_flags[@]}" "${var_files[@]}"
+            run_quiet terraform apply -compact-warnings ${tf_flags[@]+"${tf_flags[@]}"} "${var_files[@]}"
             log_success "Test infrastructure deployed: $test_name"
 
             # Cache outputs for later use
@@ -558,7 +641,7 @@ run_terraform() {
             ;;
         destroy)
             log_info "Running terraform destroy..."
-            run_quiet terraform destroy -compact-warnings "${tf_flags[@]}" "${var_files[@]}"
+            run_quiet terraform destroy -compact-warnings ${tf_flags[@]+"${tf_flags[@]}"} "${var_files[@]}"
             log_success "Test infrastructure destroyed: $test_name"
             # Clean up local cached outputs
             log_info "Cleaning up local cache..."
@@ -879,8 +962,13 @@ poll_completions() {
                                 if [[ -n "$execution_start_time" ]]; then
                                     # Convert execution start time to epoch for numerical comparison
                                     # This handles different timezone formats (Z, +00:00, -08:00, etc.)
+                                    # Supports both GNU date (Linux) and BSD date (macOS).
                                     local execution_start_epoch
-                                    execution_start_epoch=$(date -d "$execution_start_time" +%s 2>/dev/null)
+                                    execution_start_epoch=$(
+                                        date -d "$execution_start_time" +%s 2>/dev/null \
+                                        || date -j -f "%Y-%m-%dT%H:%M:%SZ" "${execution_start_time%%.*}Z" +%s 2>/dev/null \
+                                        || echo ""
+                                    )
 
                                     if [[ -n "$execution_start_epoch" ]] && [[ "$execution_start_epoch" =~ ^[0-9]+$ ]]; then
                                         # Compare epochs numerically

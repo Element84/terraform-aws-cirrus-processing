@@ -11,11 +11,11 @@ IMAGE_TAG="${IMAGE_TAG:?IMAGE_TAG environment variable is required}"
 AWS_REGION="${AWS_REGION:?AWS_REGION environment variable is required}"
 FULL_IMAGE="${ECR_REGISTRY}/${ECR_REPO}:${IMAGE_TAG}"
 
-echo "🔑 Authenticating to ECR..."
+echo "Authenticating to ECR..."
 aws ecr get-login-password --region "$AWS_REGION" | \
   docker login --username AWS --password-stdin "$ECR_REGISTRY"
 
-echo "🔨 Building and pushing Docker image for ARM64 using buildx..."
+echo "Building and pushing Docker image for ARM64 using buildx..."
 # Use buildx with --push for cross-platform builds (avoids --load issues)
 # --push directly to ECR without loading into local Docker daemon
 docker buildx build \
@@ -26,4 +26,4 @@ docker buildx build \
   -t "$FULL_IMAGE" \
   .
 
-echo "✅ ARM64 Image built and pushed successfully: ${FULL_IMAGE}"
+echo "ARM64 Image built and pushed successfully: ${FULL_IMAGE}"

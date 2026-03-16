@@ -9,6 +9,9 @@ This function:
 
 For S3-triggered feeders, ensure the Lambda execution role has s3:GetObject
 permissions for the source bucket.
+
+NOTE: this is not intended as a feeder best practice or example. It exists
+purely for facilitating the integration testing suite.
 """
 
 import json
