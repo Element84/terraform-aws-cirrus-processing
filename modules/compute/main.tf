@@ -163,6 +163,8 @@ resource "aws_iam_role_policy_attachment" "spot_fleet" {
 # =============================================================================
 
 data "aws_iam_policy_document" "batch_service_assume_role" {
+  count = local.use_service_linked_role ? 0 : 1
+
   statement {
     effect  = "Allow"
     actions = ["sts:AssumeRole"]
@@ -181,14 +183,18 @@ data "aws_iam_policy_document" "batch_service_assume_role" {
 }
 
 resource "aws_iam_role" "batch_service" {
+  count = local.use_service_linked_role ? 0 : 1
+
   name               = local.batch_role_name
   description        = "Batch service role for compute '${var.compute_config.name}'"
-  assume_role_policy = data.aws_iam_policy_document.batch_service_assume_role.json
+  assume_role_policy = data.aws_iam_policy_document.batch_service_assume_role[0].json
   tags               = local.compute_base_tags
 }
 
 resource "aws_iam_role_policy_attachment" "batch_service" {
-  role       = aws_iam_role.batch_service.name
+  count = local.use_service_linked_role ? 0 : 1
+
+  role       = aws_iam_role.batch_service[0].name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSBatchServiceRole"
 }
 
@@ -196,6 +202,8 @@ resource "aws_iam_role_policy_attachment" "batch_service" {
 # AWS IAM has eventual consistency - policies can take time to propagate globally
 # Compute environment creations have a tendency to error on the first try otherwise
 resource "time_sleep" "batch_service_iam_propagation" {
+  count = local.use_service_linked_role ? 0 : 1
+
   depends_on = [
     aws_iam_role_policy_attachment.batch_service,
   ]
@@ -272,7 +280,7 @@ locals {
 
 resource "aws_batch_compute_environment" "this" {
   name_prefix  = "${local.compute_base_name}-"
-  service_role = local.use_service_linked_role ? data.aws_iam_role.batch_service_linked[0].arn : aws_iam_role.batch_service.arn
+  service_role = local.use_service_linked_role ? data.aws_iam_role.batch_service_linked[0].arn : aws_iam_role.batch_service[0].arn
   type         = var.compute_config.compute_environment.type
   state        = var.compute_config.compute_environment.state
 

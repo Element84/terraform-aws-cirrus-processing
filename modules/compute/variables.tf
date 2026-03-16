@@ -36,20 +36,41 @@ variable "compute_config" {
   description = <<-DESCRIPTION
   Configuration for the compute environment and job queue.
 
-  `name`: Identifier for this compute resource set. Must be unique.
+  `name`: Identifier for this compute resource set. Must be unique per regional cirrus deployment.
 
   `compute_environment`: Compute environment configuration (required).
   - `compute_resources.type`: One of EC2, FARGATE, SPOT, FARGATE_SPOT
   - `compute_resources.max_vcpus`: Maximum vCPUs for the environment
-  - ... additional compute_resources fields per AWS Batch documentation
-  - `state`: Compute environment state (default: ENABLED)
+  - `compute_resources.min_vcpus`: Minimum vCPUs to maintain (optional, EC2/SPOT only)
+  - `compute_resources.allocation_strategy`: Allocation strategy for EC2/SPOT instances (optional)
+  - `compute_resources.bid_percentage`: Maximum percentage of On-Demand price for Spot instances (optional, SPOT only)
+  - `compute_resources.instance_type`: List of EC2 instance types for the compute environment (optional, EC2/SPOT only)
+  - `compute_resources.ec2_configuration`: Optional EC2 configuration block
+    - `image_id_override`: AMI ID to use instead of the default (optional)
+    - `image_type`: Image type for the compute environment, e.g. ECS_AL2 (optional)
+  - `state`: Compute environment state - whether the compute environment is executing jobs from the attached queue or idle (default: ENABLED)
   - `type`: Compute environment type (default: MANAGED)
   - `update_policy`: Optional update policy for controlled job draining
 
   `job_queue`: Optional job queue configuration
+  - `state`: Job queue state (default: ENABLED)
   - `fair_share_policy`: Optional fair share scheduling policy
+    - `compute_reservation`: Percentage of resources reserved for high-priority jobs (optional)
+    - `share_decay_seconds`: Time in seconds for share state decay (optional)
+    - `share_distributions`: List of share distribution configurations (required)
+      - `share_identifier`: Identifier for the fair share group (required)
+      - `weight_factor`: Weight factor for the share distribution (required)
 
   `launch_template`: Optional EC2 launch template for non-Fargate environments
+  - `user_data`: User data script to run on instance launch (optional)
+  - `ebs_optimized`: Whether the instance is optimized for EBS I/O (optional)
+  - `block_device_mappings`: List of block device mapping configurations (optional)
+    - `device_name`: Name of the device to mount (required)
+    - `ebs`: EBS volume configuration (optional)
+      - `volume_size`: Size of the volume in GiB (optional)
+      - `volume_type`: Type of volume, e.g. gp3, io1 (optional)
+      - `delete_on_termination`: Whether the volume is deleted on instance termination (optional)
+      - `encrypted`: Whether the volume is encrypted (optional)
   DESCRIPTION
 
   type = object({
