@@ -294,11 +294,11 @@ resource "aws_batch_compute_environment" "this" {
 
     # EC2-only settings
     allocation_strategy = !local.is_fargate ? var.compute_config.compute_environment.compute_resources.allocation_strategy : null
+    instance_type       = !local.is_fargate ? var.compute_config.compute_environment.compute_resources.instance_type : null
+    tags                = !local.is_fargate ? local.compute_base_tags : null
     bid_percentage      = local.is_spot && !local.is_fargate ? var.compute_config.compute_environment.compute_resources.bid_percentage : null
     instance_role       = local.create_instance_profile ? aws_iam_instance_profile.ec2[0].arn : null
-    instance_type       = !local.is_fargate ? var.compute_config.compute_environment.compute_resources.instance_type : null
     spot_iam_fleet_role = local.create_spot_fleet_role ? aws_iam_role.spot_fleet[0].arn : null
-    tags                = !local.is_fargate ? local.compute_base_tags : null
 
     dynamic "ec2_configuration" {
       for_each = (
