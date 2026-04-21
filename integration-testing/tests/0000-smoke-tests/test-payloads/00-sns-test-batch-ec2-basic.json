@@ -1,0 +1,10 @@
+{
+  "description": "0000-smoke-tests--sns--test-batch-ec2-basic",
+  "feeder": "test-feeder-sns",
+  "feeder-route": "sns",
+  "workflow": "test-batch-ec2-basic",
+  "tasks": {
+    "wait": { "seconds": 5 }
+  },
+  "upload_options": { "path_template": "/data/${collection}/${id}/" }
+}

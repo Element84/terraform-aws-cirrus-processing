@@ -1,0 +1,22 @@
+{
+  "Comment": "full-integration: Lambda Task Timeout Edge Case",
+  "StartAt": "task-wait",
+  "States": {
+    "task-wait": {
+      "Type": "Task",
+      "Resource": "${tasks.task-wait.lambda.function_arn}",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "handle-error"
+        }
+      ],
+      "End": true
+    },
+    "handle-error": {
+      "Type": "Pass",
+      "End": true
+    }
+  }
+}

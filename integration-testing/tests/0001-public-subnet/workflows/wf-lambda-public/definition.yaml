@@ -1,0 +1,16 @@
+# Workflow: wf-lambda-public
+# Lambda task (direct Lambda invocation, not Batch)
+
+name: wf-lambda-public
+state_machine_filepath: ../tests/0001-public-subnet/workflows/wf-lambda-public/state-machine.json
+
+tasks:
+  - name: task-wait
+    type: lambda
+    lambda:
+      ecr_image_uri: "${shared.ecr_registry}/${shared.wait_stac_task_ecr_repo}:${shared.wait_stac_task_image_tag}"
+      timeout_seconds: 60
+      memory_mb: 512
+      vpc_enabled: ${wf-lambda-public.task-wait.vpc_enabled}
+      env_vars:
+        CONFIG_VALUE: "${wf-lambda-public.task-wait.config_value}"

@@ -1,0 +1,52 @@
+{
+  "Comment": "full-integration: Multi-Task Workflow (Lambda -> Batch -> Lambda)",
+  "StartAt": "pre-process",
+  "States": {
+    "pre-process": {
+      "Type": "Task",
+      "Resource": "${tasks.pre-process.lambda.function_arn}",
+      "Next": "compute"
+    },
+    "compute": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "compute-pre-batch",
+          "States": {
+            "compute-pre-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_PRE_BATCH_LAMBDA_ARN}",
+              "Next": "compute-batch"
+            },
+            "compute-batch": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::batch:submitJob.sync",
+              "Parameters": {
+                "JobName": "compute",
+                "JobQueue": "${tasks.compute.batch.job_queue_arn}",
+                "JobDefinition": "${tasks.compute.batch.job_definition_arn}",
+                "Parameters": {
+                  "url.$": "$.url",
+                  "url_out.$": "$.url_out"
+                }
+              },
+              "Next": "compute-post-batch"
+            },
+            "compute-post-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_POST_BATCH_LAMBDA_ARN}",
+              "End": true
+            }
+          }
+        }
+      ],
+      "OutputPath": "$[0]",
+      "Next": "post-process"
+    },
+    "post-process": {
+      "Type": "Task",
+      "Resource": "${tasks.post-process.lambda.function_arn}",
+      "End": true
+    }
+  }
+}

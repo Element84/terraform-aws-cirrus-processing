@@ -1,0 +1,26 @@
+# Workflow: wf-batch-fargate-public
+# Batch job on Fargate serverless compute
+
+name: wf-batch-fargate-public
+state_machine_filepath: ../tests/0001-public-subnet/workflows/wf-batch-fargate-public/state-machine.json
+
+tasks:
+  - name: task-wait
+    type: batch
+    batch:
+      compute_name: bc-fargate-basic-public
+      container_properties: |
+        {
+          "image": "${shared.ecr_registry}/${shared.wait_stac_task_ecr_repo}:${shared.wait_stac_task_image_tag}",
+          "resourceRequirements": [
+            {"type": "VCPU", "value": "1"},
+            {"type": "MEMORY", "value": "${wf-batch-fargate-public.task-wait.memory}"}
+          ],
+          "environment": [
+            {"name": "CONFIG_VALUE", "value": "${wf-batch-fargate-public.task-wait.config_value}"}
+          ],
+          "command": ["run", "Ref::url", "--output", "Ref::url_out"]
+        }
+      parameters:
+        url: "replaced-at-job-submission"
+        url_out: "replaced-at-job-submission"

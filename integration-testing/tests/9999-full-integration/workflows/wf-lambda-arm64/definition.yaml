@@ -1,0 +1,19 @@
+# Workflow: wf-lambda-arm64
+# Lambda task with ARM64 architecture
+
+name: wf-lambda-arm64
+state_machine_filepath: ../tests/9999-full-integration/workflows/wf-lambda-arm64/state-machine.json
+
+tasks:
+  - name: task-wait
+    type: lambda
+    lambda:
+      ecr_image_uri: "${shared.ecr_registry}/${shared.wait_stac_task_ecr_repo}:${shared.wait_stac_task_image_tag_arm64}"
+      resolve_ecr_tag_to_digest: ${wf-lambda-arm64.task-wait.resolve_ecr_tag_to_digest}
+      timeout_seconds: 60
+      memory_mb: 512
+      architectures:
+        - arm64
+      vpc_enabled: false
+      env_vars:
+        CONFIG_VALUE: "${wf-lambda-arm64.task-wait.config_value}"

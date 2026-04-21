@@ -1,0 +1,26 @@
+# Compute: bc-fair-share
+# EC2 compute with fair share scheduling policy
+# Validates: fair_share_policy, share_distributions, scheduling_policy creation
+
+name: bc-fair-share
+
+compute_environment:
+  compute_resources:
+    type: EC2
+    max_vcpus: ${bc-fair-share.max_vcpus}
+    min_vcpus: ${bc-fair-share.min_vcpus}
+    instance_type:
+      - optimal
+  state: ${bc-fair-share.state}
+  type: MANAGED
+
+job_queue:
+  state: ENABLED
+  fair_share_policy:
+    compute_reservation: ${bc-fair-share.compute_reservation}
+    share_decay_seconds: ${bc-fair-share.share_decay_seconds}
+    share_distributions:
+      - share_identifier: highpriority
+        weight_factor: 0.7
+      - share_identifier: lowpriority
+        weight_factor: 0.3

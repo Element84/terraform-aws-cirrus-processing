@@ -1,0 +1,10 @@
+{
+  "description": "full-integration--sns--wf-batch-fargate-spot",
+  "feeder": "feeder-sns-zip",
+  "feeder-route": "sns",
+  "workflow": "wf-batch-fargate-spot",
+  "tasks": {
+    "wait": { "seconds": 6 }
+  },
+  "upload_options": { "path_template": "/data/${collection}/${id}/" }
+}

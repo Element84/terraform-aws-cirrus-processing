@@ -1,0 +1,82 @@
+{
+  "Comment": "full-integration: Fair Share Scheduling Test (high-priority -> low-priority tasks)",
+  "StartAt": "high-priority-task",
+  "States": {
+    "high-priority-task": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "high-priority-task-pre-batch",
+          "States": {
+            "high-priority-task-pre-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_PRE_BATCH_LAMBDA_ARN}",
+              "Next": "high-priority-task-batch"
+            },
+            "high-priority-task-batch": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::batch:submitJob.sync",
+              "Parameters": {
+                "JobName": "high-priority-task",
+                "JobQueue": "${tasks.high-priority-task.batch.job_queue_arn}",
+                "JobDefinition": "${tasks.high-priority-task.batch.job_definition_arn}",
+                "Parameters": {
+                  "url.$": "$.url",
+                  "url_out.$": "$.url_out"
+                },
+                "ShareIdentifier": "highpriority",
+                "SchedulingPriorityOverride": ${wf-batch-fair-share.high-priority-task.scheduling_priority}
+              },
+              "Next": "high-priority-task-post-batch"
+            },
+            "high-priority-task-post-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_POST_BATCH_LAMBDA_ARN}",
+              "End": true
+            }
+          }
+        }
+      ],
+      "OutputPath": "$[0]",
+      "Next": "low-priority-task"
+    },
+    "low-priority-task": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "low-priority-task-pre-batch",
+          "States": {
+            "low-priority-task-pre-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_PRE_BATCH_LAMBDA_ARN}",
+              "Next": "low-priority-task-batch"
+            },
+            "low-priority-task-batch": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::batch:submitJob.sync",
+              "Parameters": {
+                "JobName": "low-priority-task",
+                "JobQueue": "${tasks.low-priority-task.batch.job_queue_arn}",
+                "JobDefinition": "${tasks.low-priority-task.batch.job_definition_arn}",
+                "Parameters": {
+                  "url.$": "$.url",
+                  "url_out.$": "$.url_out"
+                },
+                "ShareIdentifier": "lowpriority",
+                "SchedulingPriorityOverride": ${wf-batch-fair-share.low-priority-task.scheduling_priority}
+              },
+              "Next": "low-priority-task-post-batch"
+            },
+            "low-priority-task-post-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_POST_BATCH_LAMBDA_ARN}",
+              "End": true
+            }
+          }
+        }
+      ],
+      "OutputPath": "$[0]",
+      "End": true
+    }
+  }
+}

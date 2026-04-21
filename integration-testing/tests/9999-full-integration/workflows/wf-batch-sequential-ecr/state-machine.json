@@ -1,0 +1,114 @@
+{
+  "Comment": "full-integration: Sequential Batch Workflow with ECR Tag Resolution (3 tasks)",
+  "StartAt": "task-1",
+  "States": {
+    "task-1": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "task-1-pre-batch",
+          "States": {
+            "task-1-pre-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_PRE_BATCH_LAMBDA_ARN}",
+              "Next": "task-1-batch"
+            },
+            "task-1-batch": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::batch:submitJob.sync",
+              "Parameters": {
+                "JobName": "task-1",
+                "JobQueue": "${tasks.task-1.batch.job_queue_arn}",
+                "JobDefinition": "${tasks.task-1.batch.job_definition_arn}",
+                "Parameters": {
+                  "url.$": "$.url",
+                  "url_out.$": "$.url_out"
+                }
+              },
+              "Next": "task-1-post-batch"
+            },
+            "task-1-post-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_POST_BATCH_LAMBDA_ARN}",
+              "End": true
+            }
+          }
+        }
+      ],
+      "OutputPath": "$[0]",
+      "Next": "task-2"
+    },
+    "task-2": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "task-2-pre-batch",
+          "States": {
+            "task-2-pre-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_PRE_BATCH_LAMBDA_ARN}",
+              "Next": "task-2-batch"
+            },
+            "task-2-batch": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::batch:submitJob.sync",
+              "Parameters": {
+                "JobName": "task-2",
+                "JobQueue": "${tasks.task-2.batch.job_queue_arn}",
+                "JobDefinition": "${tasks.task-2.batch.job_definition_arn}",
+                "Parameters": {
+                  "url.$": "$.url",
+                  "url_out.$": "$.url_out"
+                }
+              },
+              "Next": "task-2-post-batch"
+            },
+            "task-2-post-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_POST_BATCH_LAMBDA_ARN}",
+              "End": true
+            }
+          }
+        }
+      ],
+      "OutputPath": "$[0]",
+      "Next": "task-3"
+    },
+    "task-3": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "task-3-pre-batch",
+          "States": {
+            "task-3-pre-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_PRE_BATCH_LAMBDA_ARN}",
+              "Next": "task-3-batch"
+            },
+            "task-3-batch": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::batch:submitJob.sync",
+              "Parameters": {
+                "JobName": "task-3",
+                "JobQueue": "${tasks.task-3.batch.job_queue_arn}",
+                "JobDefinition": "${tasks.task-3.batch.job_definition_arn}",
+                "Parameters": {
+                  "url.$": "$.url",
+                  "url_out.$": "$.url_out"
+                }
+              },
+              "Next": "task-3-post-batch"
+            },
+            "task-3-post-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_POST_BATCH_LAMBDA_ARN}",
+              "End": true
+            }
+          }
+        }
+      ],
+      "OutputPath": "$[0]",
+      "End": true
+    }
+  }
+}

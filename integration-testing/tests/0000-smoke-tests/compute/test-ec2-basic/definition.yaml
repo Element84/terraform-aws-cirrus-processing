@@ -1,0 +1,15 @@
+# Test: test-ec2-basic
+# Description: Basic EC2 on-demand compute environment
+# Validates: EC2 compute type, basic vCPU limits, instance profile creation
+
+name: test-ec2-basic
+
+compute_environment:
+  compute_resources:
+    type: EC2
+    max_vcpus: ${test-ec2-basic.max_vcpus}
+    min_vcpus: ${shared.min_vcpus}
+    instance_type:
+      - optimal
+  state: ${test-ec2-basic.state}
+  type: MANAGED

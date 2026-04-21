@@ -1,0 +1,11 @@
+# Compute: bc-fargate-spot
+# Fargate Spot for serverless spot pricing
+
+name: bc-fargate-spot
+
+compute_environment:
+  compute_resources:
+    type: FARGATE_SPOT
+    max_vcpus: ${bc-fargate-spot.max_vcpus}
+  state: ${bc-fargate-spot.state}
+  type: MANAGED

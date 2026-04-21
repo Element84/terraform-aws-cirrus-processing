@@ -1,0 +1,26 @@
+# Workflow: wf-batch-spot
+# Batch job on EC2 Spot compute
+
+name: wf-batch-spot
+state_machine_filepath: ../tests/9999-full-integration/workflows/wf-batch-spot/state-machine.json
+
+tasks:
+  - name: task-wait
+    type: batch
+    batch:
+      compute_name: bc-spot-basic
+      container_properties: |
+        {
+          "image": "${shared.ecr_registry}/${shared.wait_stac_task_ecr_repo}:${shared.wait_stac_task_image_tag}",
+          "resourceRequirements": [
+            {"type": "VCPU", "value": "1"},
+            {"type": "MEMORY", "value": "${wf-batch-spot.task-wait.memory}"}
+          ],
+          "environment": [
+            {"name": "CONFIG_VALUE", "value": "${wf-batch-spot.task-wait.config_value}"}
+          ],
+          "command": ["run", "Ref::url", "--output", "Ref::url_out"]
+        }
+      parameters:
+        url: "replaced-at-job-submission"
+        url_out: "replaced-at-job-submission"

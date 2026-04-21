@@ -1,0 +1,11 @@
+{
+  "Comment": "full-integration: Lambda Task Workflow (direct Lambda invocation)",
+  "StartAt": "task-wait",
+  "States": {
+    "task-wait": {
+      "Type": "Task",
+      "Resource": "${tasks.task-wait.lambda.function_arn}",
+      "End": true
+    }
+  }
+}

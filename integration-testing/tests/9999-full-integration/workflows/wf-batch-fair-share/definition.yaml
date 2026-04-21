@@ -1,0 +1,55 @@
+# Workflow: wf-batch-fair-share
+# Batch workflow using fair share scheduling policy
+# Validates: share_identifier integration, scheduling_priority, fair share queue
+
+name: wf-batch-fair-share
+state_machine_filepath: ../tests/9999-full-integration/workflows/wf-batch-fair-share/state-machine.json
+
+tasks:
+  - name: high-priority-task
+    type: batch
+    batch:
+      compute_name: bc-fair-share
+      container_properties: |
+        {
+          "image": "${shared.ecr_registry}/${shared.wait_stac_task_ecr_repo}:${shared.wait_stac_task_image_tag}",
+          "resourceRequirements": [
+            {"type": "VCPU", "value": "1"},
+            {"type": "MEMORY", "value": "${wf-batch-fair-share.high-priority-task.memory}"}
+          ],
+          "environment": [
+            {"name": "PRIORITY", "value": "high"},
+            {"name": "CONFIG_VALUE", "value": "${wf-batch-fair-share.high-priority-task.config_value}"}
+          ],
+          "command": ["run", "Ref::url", "--output", "Ref::url_out"]
+        }
+      timeout_seconds: ${wf-batch-fair-share.high-priority-task.timeout_seconds}
+      scheduling_priority: ${wf-batch-fair-share.high-priority-task.scheduling_priority}
+      share_identifier: highpriority
+      parameters:
+        url: "replaced-at-job-submission"
+        url_out: "replaced-at-job-submission"
+
+  - name: low-priority-task
+    type: batch
+    batch:
+      compute_name: bc-fair-share
+      container_properties: |
+        {
+          "image": "${shared.ecr_registry}/${shared.wait_stac_task_ecr_repo}:${shared.wait_stac_task_image_tag}",
+          "resourceRequirements": [
+            {"type": "VCPU", "value": "1"},
+            {"type": "MEMORY", "value": "${wf-batch-fair-share.low-priority-task.memory}"}
+          ],
+          "environment": [
+            {"name": "PRIORITY", "value": "low"},
+            {"name": "CONFIG_VALUE", "value": "${wf-batch-fair-share.low-priority-task.config_value}"}
+          ],
+          "command": ["run", "Ref::url", "--output", "Ref::url_out"]
+        }
+      timeout_seconds: ${wf-batch-fair-share.low-priority-task.timeout_seconds}
+      scheduling_priority: ${wf-batch-fair-share.low-priority-task.scheduling_priority}
+      share_identifier: lowpriority
+      parameters:
+        url: "replaced-at-job-submission"
+        url_out: "replaced-at-job-submission"

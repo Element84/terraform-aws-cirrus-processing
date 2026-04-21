@@ -1,0 +1,10 @@
+{
+  "description": "public-subnet--sns--wf-lambda-basic",
+  "feeder": "feeder-sns-zip-public",
+  "feeder-route": "sns",
+  "workflow": "wf-lambda-public",
+  "tasks": {
+    "wait": { "seconds": 3 }
+  },
+  "upload_options": { "path_template": "/data/${collection}/${id}/" }
+}

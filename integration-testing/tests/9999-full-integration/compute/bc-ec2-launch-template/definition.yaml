@@ -1,0 +1,16 @@
+# Compute: bc-ec2-launch-template
+# EC2 with custom launch template (user data, block device mappings)
+
+name: bc-ec2-launch-template
+
+compute_environment:
+  compute_resources:
+    type: EC2
+    max_vcpus: ${bc-ec2-launch-template.max_vcpus}
+    min_vcpus: ${bc-ec2-launch-template.min_vcpus}
+    instance_type:
+      - optimal
+    launch_template:
+      launch_template_id: ${shared.test_launch_template_id}
+  state: ${bc-ec2-launch-template.state}
+  type: MANAGED

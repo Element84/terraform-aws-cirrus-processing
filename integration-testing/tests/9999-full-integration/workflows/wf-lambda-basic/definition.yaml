@@ -1,0 +1,16 @@
+# Workflow: wf-lambda-basic
+# Lambda task (direct Lambda invocation, not Batch)
+
+name: wf-lambda-basic
+state_machine_filepath: ../tests/9999-full-integration/workflows/wf-lambda-basic/state-machine.json
+
+tasks:
+  - name: task-wait
+    type: lambda
+    lambda:
+      ecr_image_uri: "${shared.ecr_registry}/${shared.wait_stac_task_ecr_repo}:${shared.wait_stac_task_image_tag}"
+      timeout_seconds: 60
+      memory_mb: 512
+      vpc_enabled: false
+      env_vars:
+        CONFIG_VALUE: "${wf-lambda-basic.task-wait.config_value}"

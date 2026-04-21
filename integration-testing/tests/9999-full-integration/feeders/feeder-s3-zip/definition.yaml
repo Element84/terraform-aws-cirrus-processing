@@ -1,0 +1,37 @@
+# Feeder: feeder-s3-zip
+# S3 trigger with ZIP Lambda deployment
+
+name: feeder-s3-zip
+
+lambda:
+  s3_bucket: "${shared.feeder_s3_bucket}"
+  s3_key: "${shared.feeder_s3_key}"
+  handler: "${shared.feeder_handler}"
+  runtime: "${shared.feeder_runtime}"
+  timeout_seconds: 30
+  memory_mb: 256
+  vpc_enabled: true
+  env_vars:
+    TEST_MODE: "true"
+    CIRRUS_PROCESS_QUEUE_URL: "${builtin.CIRRUS_PROCESS_QUEUE_URL}"
+
+sqs:
+  visibility_timeout_seconds: 60
+  max_receive_count: 3
+
+role_statements:
+  - sid: "S3TriggerBucketRead"
+    effect: "Allow"
+    actions:
+      - "s3:GetObject"
+    resources:
+      - "${shared.s3_trigger_arn}/*"
+
+triggers:
+  s3:
+    - bucket_name: "${shared.s3_trigger_bucket}"
+      bucket_arn: "${shared.s3_trigger_arn}"
+      events:
+        - "s3:ObjectCreated:*"
+      filter_prefix: "test-payloads/"
+      filter_suffix: ".json"

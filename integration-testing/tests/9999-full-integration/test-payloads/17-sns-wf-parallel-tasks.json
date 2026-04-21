@@ -1,0 +1,12 @@
+{
+  "description": "full-integration--sns--wf-parallel-tasks",
+  "feeder": "feeder-sns-filtered-zip",
+  "feeder-route": "sns",
+  "workflow": "wf-parallel-tasks",
+  "tasks": {
+    "task-ec2": { "seconds": 3 },
+    "task-fargate": { "seconds": 3 },
+    "task-spot": { "seconds": 3 }
+  },
+  "upload_options": { "path_template": "/data/${collection}/${id}/" }
+}

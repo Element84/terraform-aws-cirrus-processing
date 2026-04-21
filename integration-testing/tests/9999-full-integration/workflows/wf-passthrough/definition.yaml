@@ -1,0 +1,7 @@
+# Workflow: wf-passthrough
+# Zero-task workflow that passes input through unchanged
+
+name: wf-passthrough
+state_machine_filepath: ../tests/9999-full-integration/workflows/wf-passthrough/state-machine.json
+
+tasks: []

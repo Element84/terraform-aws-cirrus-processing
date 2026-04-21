@@ -1,0 +1,76 @@
+# Workflow: wf-execution-role-override
+# Tests ECS execution role ARN override feature
+#
+# Task 1: EC2 batch compute WITH execution role override
+# Task 2: Fargate batch compute WITHOUT execution role (auto-create)
+# Task 3: Fargate batch compute WITH execution role override
+
+name: wf-execution-role-override
+state_machine_filepath: ../tests/9999-full-integration/workflows/wf-execution-role-override/state-machine.json
+
+tasks:
+  # Task 1: EC2 compute with execution role ARN override
+  - name: task-ec2-with-override
+    type: batch
+    batch:
+      compute_name: bc-ec2-optimal
+      execution_role_arn: ${shared.test_exec_role_1_arn}
+      container_properties: |
+        {
+          "image": "${shared.ecr_registry}/${shared.wait_stac_task_ecr_repo}:${shared.wait_stac_task_image_tag}",
+          "resourceRequirements": [
+            {"type": "VCPU", "value": "1"},
+            {"type": "MEMORY", "value": "${wf-execution-role-override.task-ec2-with-override.memory}"}
+          ],
+          "environment": [
+            {"name": "TEST_SCENARIO", "value": "ec2-with-override"}
+          ],
+          "command": ["run", "Ref::url", "--output", "Ref::url_out"]
+        }
+      parameters:
+        url: "replaced-at-job-submission"
+        url_out: "replaced-at-job-submission"
+
+  # Task 2: Fargate compute without execution role (auto-create)
+  - name: task-fargate-auto-create
+    type: batch
+    batch:
+      compute_name: bc-fargate-basic
+      # No execution_role_arn specified - should auto-create one
+      container_properties: |
+        {
+          "image": "${shared.ecr_registry}/${shared.wait_stac_task_ecr_repo}:${shared.wait_stac_task_image_tag}",
+          "resourceRequirements": [
+            {"type": "VCPU", "value": "0.25"},
+            {"type": "MEMORY", "value": "${wf-execution-role-override.task-fargate-auto-create.memory}"}
+          ],
+          "environment": [
+            {"name": "TEST_SCENARIO", "value": "fargate-auto-create"}
+          ],
+          "command": ["run", "Ref::url", "--output", "Ref::url_out"]
+        }
+      parameters:
+        url: "replaced-at-job-submission"
+        url_out: "replaced-at-job-submission"
+
+  # Task 3: Fargate compute with execution role ARN override
+  - name: task-fargate-with-override
+    type: batch
+    batch:
+      compute_name: bc-fargate-basic
+      execution_role_arn: ${shared.test_exec_role_2_arn}
+      container_properties: |
+        {
+          "image": "${shared.ecr_registry}/${shared.wait_stac_task_ecr_repo}:${shared.wait_stac_task_image_tag}",
+          "resourceRequirements": [
+            {"type": "VCPU", "value": "0.25"},
+            {"type": "MEMORY", "value": "${wf-execution-role-override.task-fargate-with-override.memory}"}
+          ],
+          "environment": [
+            {"name": "TEST_SCENARIO", "value": "fargate-with-override"}
+          ],
+          "command": ["run", "Ref::url", "--output", "Ref::url_out"]
+        }
+      parameters:
+        url: "replaced-at-job-submission"
+        url_out: "replaced-at-job-submission"

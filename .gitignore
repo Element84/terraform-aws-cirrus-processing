@@ -1,0 +1,23 @@
+# Dev utils
+.claude
+.devcontainer
+scratch
+
+# Terraform
+.terraform/
+.terraform.lock.hcl
+terraform.tfstate*
+*.tfstate
+*.tfstate.backup
+tfplan
+
+# Python
+__pycache__
+venv
+.ruff_cache
+
+# Integration testing
+!integration-testing/tmp/.gitkeep
+integration-testing/tmp/*
+integration-testing/**/*.zip
+integration-testing/*.zip

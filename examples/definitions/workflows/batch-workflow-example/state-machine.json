@@ -1,0 +1,42 @@
+{
+  "Comment": "Single Batch task workflow with Cirrus pre/post-batch hooks",
+  "StartAt": "process",
+  "States": {
+    "process": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "process-pre-batch",
+          "States": {
+            "process-pre-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_PRE_BATCH_LAMBDA_ARN}",
+              "Next": "process-batch"
+            },
+            "process-batch": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::batch:submitJob.sync",
+              "Parameters": {
+                "JobName": "process",
+                "JobQueue": "${tasks.process.batch.job_queue_arn}",
+                "JobDefinition": "${tasks.process.batch.job_definition_arn}",
+                "Parameters": {
+                  "payload_url.$": "$.payload_url",
+                  "output_url.$": "$.output_url"
+                }
+              },
+              "Next": "process-post-batch"
+            },
+            "process-post-batch": {
+              "Type": "Task",
+              "Resource": "${builtin.CIRRUS_POST_BATCH_LAMBDA_ARN}",
+              "End": true
+            }
+          }
+        }
+      ],
+      "OutputPath": "$[0]",
+      "End": true
+    }
+  }
+}

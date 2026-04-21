@@ -1,0 +1,10 @@
+{
+  "description": "full-integration--sns--wf-batch-retry",
+  "feeder": "feeder-sns-zip",
+  "feeder-route": "sns",
+  "workflow": "wf-batch-retry",
+  "tasks": {
+    "task-retry": { "seconds": 3 }
+  },
+  "upload_options": { "path_template": "/data/${collection}/${id}/" }
+}

@@ -1,0 +1,22 @@
+# Workflow: wf-lambda-concurrency
+# Lambda task with provisioned and reserved concurrency enabled
+
+name: wf-lambda-concurrency
+state_machine_filepath: ../tests/9999-full-integration/workflows/wf-lambda-concurrency/state-machine.json
+
+tasks:
+  - name: task-wait
+    type: lambda
+    lambda:
+      ecr_image_uri: "${shared.ecr_registry}/${shared.wait_stac_task_ecr_repo}:${shared.wait_stac_task_image_tag}"
+      timeout_seconds: 60
+      memory_mb: 512
+      vpc_enabled: false
+
+      # Concurrency configuration
+      provisioned_concurrent_executions: ${wf-lambda-concurrency.task-wait.provisioned_concurrent_executions}
+      reserved_concurrent_executions: ${wf-lambda-concurrency.task-wait.reserved_concurrent_executions}
+      alias_name: "live"
+
+      env_vars:
+        CONFIG_VALUE: "${wf-lambda-concurrency.task-wait.config_value}"

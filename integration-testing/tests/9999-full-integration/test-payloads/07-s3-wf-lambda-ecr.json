@@ -1,0 +1,10 @@
+{
+  "description": "full-integration--s3--wf-lambda-basic",
+  "feeder": "feeder-s3-zip",
+  "feeder-route": "s3",
+  "workflow": "wf-lambda-basic",
+  "tasks": {
+    "wait": { "seconds": 3 }
+  },
+  "upload_options": { "path_template": "/data/${collection}/${id}/" }
+}

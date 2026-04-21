@@ -1,0 +1,10 @@
+{
+  "description": "full-integration--sns--wf-lambda-complex",
+  "feeder": "feeder-sns-zip",
+  "feeder-route": "sns",
+  "workflow": "wf-lambda-complex",
+  "tasks": {
+    "wait": { "seconds": 3 }
+  },
+  "upload_options": { "path_template": "/data/${collection}/${id}/" }
+}

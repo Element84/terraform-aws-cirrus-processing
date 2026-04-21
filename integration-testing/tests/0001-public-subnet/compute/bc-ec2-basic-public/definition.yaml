@@ -1,0 +1,14 @@
+# Compute: bc-ec2-basic-public
+# EC2 on-demand with instance selection
+
+name: bc-ec2-basic-public
+
+compute_environment:
+  compute_resources:
+    type: EC2
+    max_vcpus: ${bc-ec2-basic-public.max_vcpus}
+    min_vcpus: ${bc-ec2-basic-public.min_vcpus}
+    instance_type:
+      - optimal
+  state: ${bc-ec2-basic-public.state}
+  type: MANAGED

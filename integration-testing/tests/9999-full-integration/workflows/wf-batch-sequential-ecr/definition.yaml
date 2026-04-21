@@ -1,0 +1,71 @@
+# Workflow: wf-batch-sequential-ecr
+# Multi-task sequential workflow with batch-only tasks
+# Tests: Sequential batch chaining, resolve_ecr_tag_to_digest for Batch, multi-compute
+
+name: wf-batch-sequential-ecr
+state_machine_filepath: ../tests/9999-full-integration/workflows/wf-batch-sequential-ecr/state-machine.json
+
+tasks:
+  - name: task-1
+    type: batch
+    batch:
+      compute_name: bc-ec2-optimal
+      resolve_ecr_tag_to_digest: ${wf-batch-sequential-ecr.task-1.resolve_ecr_tag_to_digest}
+      container_properties: |
+        {
+          "image": "${shared.ecr_registry}/${shared.wait_stac_task_ecr_repo}:${shared.wait_stac_task_image_tag}",
+          "resourceRequirements": [
+            {"type": "VCPU", "value": "1"},
+            {"type": "MEMORY", "value": "${wf-batch-sequential-ecr.task-1.memory}"}
+          ],
+          "environment": [
+            {"name": "CONFIG_VALUE", "value": "${wf-batch-sequential-ecr.task-1.config_value}"},
+            {"name": "TASK_PHASE", "value": "preprocessing"}
+          ],
+          "command": ["run", "Ref::url", "--output", "Ref::url_out"]
+        }
+      parameters:
+        url: "replaced-at-job-submission"
+        url_out: "replaced-at-job-submission"
+
+  - name: task-2
+    type: batch
+    batch:
+      compute_name: bc-fargate-basic
+      container_properties: |
+        {
+          "image": "${shared.ecr_registry}/${shared.wait_stac_task_ecr_repo}:${shared.wait_stac_task_image_tag}",
+          "resourceRequirements": [
+            {"type": "VCPU", "value": "0.25"},
+            {"type": "MEMORY", "value": "${wf-batch-sequential-ecr.task-2.memory}"}
+          ],
+          "environment": [
+            {"name": "CONFIG_VALUE", "value": "${wf-batch-sequential-ecr.task-2.config_value}"},
+            {"name": "TASK_PHASE", "value": "processing"}
+          ],
+          "command": ["run", "Ref::url", "--output", "Ref::url_out"]
+        }
+      parameters:
+        url: "replaced-at-job-submission"
+        url_out: "replaced-at-job-submission"
+
+  - name: task-3
+    type: batch
+    batch:
+      compute_name: bc-spot-basic
+      container_properties: |
+        {
+          "image": "${shared.ecr_registry}/${shared.wait_stac_task_ecr_repo}:${shared.wait_stac_task_image_tag}",
+          "resourceRequirements": [
+            {"type": "VCPU", "value": "1"},
+            {"type": "MEMORY", "value": "${wf-batch-sequential-ecr.task-3.memory}"}
+          ],
+          "environment": [
+            {"name": "CONFIG_VALUE", "value": "${wf-batch-sequential-ecr.task-3.config_value}"},
+            {"name": "TASK_PHASE", "value": "postprocessing"}
+          ],
+          "command": ["run", "Ref::url", "--output", "Ref::url_out"]
+        }
+      parameters:
+        url: "replaced-at-job-submission"
+        url_out: "replaced-at-job-submission"

@@ -1,0 +1,15 @@
+# Compute: bc-ec2-specific
+# EC2 on-demand with specific instance types
+
+name: bc-ec2-specific
+
+compute_environment:
+  compute_resources:
+    type: EC2
+    max_vcpus: ${bc-ec2-specific.max_vcpus}
+    min_vcpus: ${bc-ec2-specific.min_vcpus}
+    instance_type:
+      - c5.xlarge
+      - c5.2xlarge
+  state: ${bc-ec2-specific.state}
+  type: MANAGED

@@ -1,0 +1,14 @@
+# Compute: bc-ec2-optimal-standalone
+# EC2 on-demand with optimal instance selection
+
+name: bc-ec2-optimal-standalone
+
+compute_environment:
+  compute_resources:
+    type: EC2
+    max_vcpus: ${bc-ec2-optimal-standalone.max_vcpus}
+    min_vcpus: ${bc-ec2-optimal-standalone.min_vcpus}
+    instance_type:
+      - optimal
+  state: ${bc-ec2-optimal-standalone.state}
+  type: MANAGED

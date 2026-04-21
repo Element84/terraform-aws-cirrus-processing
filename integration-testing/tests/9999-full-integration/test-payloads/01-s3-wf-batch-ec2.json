@@ -1,0 +1,10 @@
+{
+  "description": "full-integration--s3--wf-batch-ec2",
+  "feeder": "feeder-s3-zip",
+  "feeder-route": "s3",
+  "workflow": "wf-batch-ec2",
+  "tasks": {
+    "wait": { "seconds": 5 }
+  },
+  "upload_options": { "path_template": "/data/${collection}/${id}/" }
+}

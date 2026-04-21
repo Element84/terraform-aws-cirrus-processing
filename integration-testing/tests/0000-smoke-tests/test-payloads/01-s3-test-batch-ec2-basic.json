@@ -1,0 +1,10 @@
+{
+  "description": "0000-smoke-tests--s3--test-batch-ec2-basic",
+  "feeder": "test-feeder-s3",
+  "feeder-route": "s3",
+  "workflow": "test-batch-ec2-basic",
+  "tasks": {
+    "wait": { "seconds": 5 }
+  },
+  "upload_options": { "path_template": "/data/${collection}/${id}/" }
+}
