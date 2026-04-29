@@ -32,6 +32,7 @@ jobs:
           curl -sSLo terraform-docs.tar.gz "https://github.com/terraform-docs/terraform-docs/releases/download/${VERSION}/terraform-docs-${VERSION}-linux-amd64.tar.gz"
           tar -xzf terraform-docs.tar.gz terraform-docs
           chmod +x terraform-docs
+          mkdir -p "$HOME/.local/bin"
           mv terraform-docs "$HOME/.local/bin/"
           rm terraform-docs.tar.gz
 
