@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ### Added
 
+### Changed
+
+### Fixed
+
+### Removed
+
+## [1.0.0] - 2026-04-29
+
+### Added
+
 - Processing components split into a standalone module, separate from the cirrus core module; ties into an existing cirrus core deployment via SSM parameter store.
 - Integration testing harness with multiple suites for end-to-end validation of all components (feeder source through workflow execution, with DLQ polling). Covers a wide range of config permutations. Runs on CI or locally. See `integration-testing/`.
 - Primary resources (EC2 instances, lambdas, state machines, roles, etc.) are now tagged with their associated feeder / compute / workflow name for easier discovery.
