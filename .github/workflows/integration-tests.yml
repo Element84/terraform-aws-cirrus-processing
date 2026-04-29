@@ -47,10 +47,15 @@ jobs:
       - name: Compute state key prefix
         id: state_prefix
         run: |
-          # Slugify branch/tag name: lowercase, replace non-alphanumeric with hyphens, trim
+          # Slugify branch/tag name: lowercase, replace non-alphanumeric with hyphens, trim.
+          # The state key is intentionally stable per-branch (no commit SHA): AWS
+          # resource names in mock-infra/main.tf are derived from a deterministic
+          # `resource_prefix`, so a fresh state for each commit causes
+          # AlreadyExists / EntityAlreadyExists errors on apply and orphans
+          # resources on destroy. The `concurrency` group above prevents two
+          # runs of this workflow from racing against the same state.
           SLUG=$(echo "${{ github.ref_name }}" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/-/g' | sed 's/--*/-/g' | sed 's/^-//;s/-$//')
-          SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
-          echo "value=cirrus-processing/${SLUG}/${SHORT_SHA}" >> $GITHUB_OUTPUT
+          echo "value=cirrus-processing/${SLUG}" >> $GITHUB_OUTPUT
 
       - name: Set up QEMU for cross-arch docker builds
         uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
@@ -76,13 +81,11 @@ jobs:
       - name: Destroy Test Resources
         if: always()
         working-directory: integration-testing
-        continue-on-error: true
         run: ./run-test.sh --ci --state-bucket "${{ secrets.FD_CICD_TF_STATE_BUCKET }}" --state-key-prefix "${{ steps.state_prefix.outputs.value }}" 9999-full-integration --destroy
 
       - name: Destroy Dependencies
         if: always()
         working-directory: integration-testing
-        continue-on-error: true
         run: ./run-test.sh --ci --state-bucket "${{ secrets.FD_CICD_TF_STATE_BUCKET }}" --state-key-prefix "${{ steps.state_prefix.outputs.value }}" --destroy-deps
 
       - name: Post success status to Slack
