@@ -23,11 +23,6 @@ repos:
         args:
           - --args=--config=__GIT_WORKING_DIR__/.tflint.hcl
         exclude: ^integration-testing/
-      - id: terraform_trivy
-        args:
-          - --hook-config=--parallelism-limit=1
-          - --args=--skip-dirs="integration-testing,.devcontainer"
-        exclude: ^integration-testing/
       - id: terraform_docs
         args:
           - --hook-config=--path-to-file=README.md

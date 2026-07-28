@@ -220,7 +220,6 @@ resource "aws_iam_role_policy" "custom" {
 # LAMBDA FUNCTION
 # =============================================================================
 
-#trivy:ignore:AVD-AWS-0066 -- Lambda tracing not currently implemented
 resource "aws_lambda_function" "this" {
   function_name = local.function_name
   description   = var.feeder_config.lambda.description
@@ -336,7 +335,6 @@ locals {
   has_any_triggers = local.has_s3_triggers || local.has_sns_triggers
 }
 
-#trivy:ignore:AVD-AWS-0096 -- SQS encryption not currently implemented
 resource "aws_sqs_queue" "main" {
   name = local.feeder_name
 
@@ -363,7 +361,6 @@ resource "aws_sqs_queue_redrive_policy" "main" {
 # SQS QUEUE (DLQ)
 # =============================================================================
 
-#trivy:ignore:AVD-AWS-0096 -- SQS encryption not currently implemented
 resource "aws_sqs_queue" "dlq" {
   name = "${local.feeder_name}-dlq"
 

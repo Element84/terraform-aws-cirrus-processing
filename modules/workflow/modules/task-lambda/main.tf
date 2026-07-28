@@ -178,7 +178,6 @@ resource "aws_iam_role_policy" "custom" {
 # LAMBDA FUNCTION
 # =============================================================================
 
-#trivy:ignore:AVD-AWS-0066 -- Lambda tracing not currently implemented
 resource "aws_lambda_function" "this" {
   function_name = local.function_name
   description   = var.task_config.lambda.description
